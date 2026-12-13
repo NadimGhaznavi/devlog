@@ -42,6 +42,9 @@ def main(argv=None):
     commit = commands.add_parser("commit", help=t(DText.COMMIT_HELP))
     commit.add_argument("message", nargs="?", help=t(DText.MESSAGE_HELP))
     commit.add_argument("--record", metavar="SHA", help=t(DText.RECORD_HELP))
+    merge = commands.add_parser(DTracking.MERGE_COMMAND, help=t(DText.MERGE_HELP))
+    merge.add_argument("branch", help=t(DText.BRANCH_HELP))
+    merge.add_argument("message", help=t(DText.MESSAGE_HELP))
     publish = commands.add_parser("publish", help=t(DText.PUBLISH_HELP))
     publish.add_argument("arguments", nargs=argparse.REMAINDER)
     releases = commands.add_parser(DRelease.RELEASES, help=t(DText.RELEASES_HELP))
@@ -103,11 +106,15 @@ def main(argv=None):
                                    task_id=task[DTracking.TASK_ID]))
             return 0
         repository = local.repository.identity
-        if args.command == "commit":
+        if args.command in (Method.COMMIT, DTracking.MERGE_COMMAND):
             def show_completed(result):
                 print(t(DText.COMMITTED, repository=local.repository.name,
                         task_id=result["task_id"], commit_sha=result["commit_sha"]), flush=True)
-            outputs = CommitTask(local, client).run(args.message, record=args.record, completed=show_completed)
+            task = CommitTask(local, client)
+            if args.command == DTracking.MERGE_COMMAND:
+                outputs = task.run(args.message, merge_branch=args.branch, completed=show_completed)
+            else:
+                outputs = task.run(args.message, record=args.record, completed=show_completed)
             for output in outputs:
                 if output:
                     print(output, end="" if output.endswith("\n") else "\n")

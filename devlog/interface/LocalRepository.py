@@ -40,6 +40,16 @@ class LocalRepository:
             raise TrackingError("invalid_remote", DText.INVALID_REMOTE)
         return f"github.com/{path.lower()}"
 
+    def merge(self, branch, message):
+        """Merge locally and identify the new commit, never a pre-existing HEAD."""
+        before = self.git._git("rev-parse", "HEAD").stdout.strip()
+        result = self.git._git("merge", "--no-squash", "--no-ff", "--commit", "--no-edit",
+                               "-m", message, "--", branch)
+        sha, *parents = self.git._git("rev-list", "--parents", "-1", "HEAD").stdout.split()
+        if sha == before or len(parents) != 2 or parents[0] != before:
+            raise TrackingError("no_merge_commit", DText.NO_MERGE_COMMIT)
+        return sha, result.stdout
+
     def commit_details(self, revision):
         # --end-of-options prevents a supplied revision becoming a Git option.
         sha = self.git._git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").stdout.strip()

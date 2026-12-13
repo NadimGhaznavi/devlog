@@ -24,6 +24,7 @@ class HistoryKind(StrEnum):
 
 
 class DTracking:
+    MERGE_COMMAND: Final[str] = "merge"
     ENTRIES: Final[str] = "entries"
     ENTRY_TYPE: Final[str] = "entry_type"
     PROTOCOL_VERSION: Final[int] = 1

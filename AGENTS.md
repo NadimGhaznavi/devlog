@@ -1,5 +1,8 @@
 # Project engineering instructions
 
+Use the existing checkout at `/opt/dev/devlog` as the default workspace for
+this project. Work there directly unless the user requests a separate worktree.
+
 This project uses **pinned BMForge Codex skills**. These are project-owned copies,
 not live imports from BMForge or another application.
 
