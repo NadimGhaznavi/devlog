@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13 @ 09:50
+
+### Summary
+
+A task can now end at a local merge commit, with the merge message and SHA
+visible in its history.
+
+### Added
+
+- Add `dl merge <branch> "<message>"` to create a non-fast-forward merge commit
+  without pushing. Conflicts, failed merges and already-merged branches leave
+  the task open. Use `dl commit --record SHA` if recording needs to be retried.
+
+### Changed
+
+- Set `/opt/dev/devlog` as the default project workspace instead of creating a separate worktree.
+
 ## [0.15.0] - 2026-11-19 @ 03:28
 
 ### Summary
