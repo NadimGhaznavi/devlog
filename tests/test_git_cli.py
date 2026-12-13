@@ -202,10 +202,16 @@ def test_empty_commit_does_not_complete_task(checkout):
     assert recorded == []
 
 
-def test_tracking_failure_reports_existing_commit_without_pushing(checkout):
+@pytest.mark.parametrize("merge_branch", [None, "topic"])
+def test_tracking_failure_reports_existing_commit_without_pushing(checkout, merge_branch):
     root, remote = checkout
     initial = git(remote, "rev-parse", "main").stdout.strip()
-    (root / "new").write_text("new\n")
+    if merge_branch:
+        git(root, "switch", "-c", merge_branch)
+        git(root, "commit", "--allow-empty", "-m", "topic work")
+        git(root, "switch", "main")
+    else:
+        (root / "new").write_text("new\n")
 
     class FailedRecording:
         def call(self, method, payload):
@@ -214,7 +220,7 @@ def test_tracking_failure_reports_existing_commit_without_pushing(checkout):
             raise ConnectionError("reply lost")
 
     with pytest.raises(CommitRecordingError) as error:
-        CommitTask(LocalRepository(root), FailedRecording()).run("local commit")
+        CommitTask(LocalRepository(root), FailedRecording()).run("local commit", merge_branch=merge_branch)
     assert error.value.commit_sha == git(root, "rev-parse", "HEAD").stdout.strip()
     assert error.value.commit_sha != initial
     assert git(remote, "rev-parse", "main").stdout.strip() == initial
@@ -270,6 +276,63 @@ def test_real_cli_commit_and_recovery(service, checkout, tasks):
     # A repeated recording acknowledges the same task without a duplicate Git commit.
     assert dl(root, service, "commit", "--record", sha).returncode == 0
     assert git(root, "rev-parse", "HEAD").stdout.strip() == sha
+
+
+@pytest.mark.database
+def test_real_cli_merge_completes_only_on_new_merge_commit(service, checkout, tasks):
+    root, remote = checkout
+    original = git(root, "rev-parse", "HEAD").stdout.strip()
+    git(root, "switch", "-c", "topic")
+    git(root, "commit", "--allow-empty", "-m", "topic work")
+    topic = git(root, "rev-parse", "HEAD").stdout.strip()
+    git(root, "switch", "main")
+    nested = root / "nested"
+    nested.mkdir()
+    (nested / "untracked").write_text("not part of the merge\n")
+    message = 'Integrate "topic" and $(literal)'
+    command = ("merge", "topic", message)
+
+    assert dl(nested, service, *command).returncode == 1  # no task yet
+    assert git(root, "rev-parse", "HEAD").stdout.strip() == original
+    repository = "github.com/example/project"
+    task_id = tasks.start(repository)["task_id"]
+    result = dl(nested, service, *command)
+    assert result.returncode == 0, result.stderr
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    assert git(root, "show", "-s", "--format=%P", sha).stdout.split() == [original, topic]
+    assert sha in result.stdout
+    task = tasks.task_detail(task_id)
+    assert (task["status"], task["commit_sha"], task["commit_message"]) == ("completed", sha, message)
+    assert task["intervals"][0]["ended_at"] is not None
+    assert git(remote, "rev-parse", "main").stdout.strip() == original
+    assert git(nested, "ls-files", "--others", "--exclude-standard").stdout == "untracked\n"
+    assert dl(nested, service, "commit", "--record", sha).returncode == 0
+
+    next_id = tasks.start(repository)["task_id"]
+    result = dl(nested, service, *command)
+    assert result.returncode == 1
+    assert "No new merge commit" in result.stderr
+    assert tasks.status()["task_id"] == next_id
+    assert git(root, "rev-parse", "HEAD").stdout.strip() == sha
+
+
+@pytest.mark.database
+def test_real_cli_merge_conflict_keeps_task_open(service, checkout, tasks):
+    root, _ = checkout
+    git(root, "switch", "-c", "topic")
+    (root / "initial").write_text("topic\n")
+    git(root, "commit", "-am", "topic change")
+    git(root, "switch", "main")
+    (root / "initial").write_text("main\n")
+    git(root, "commit", "-am", "incompatible change")
+    task_id = tasks.start("github.com/example/project")["task_id"]
+    original = git(root, "rev-parse", "HEAD").stdout
+    result = dl(root, service, "merge", "topic", "integration")
+    assert result.returncode == 1
+    assert "Git merge failed" in result.stderr
+    assert tasks.status()["task_id"] == task_id
+    assert git(root, "rev-parse", "HEAD").stdout == original
+    assert git(root, "diff", "--name-only", "--diff-filter=U").stdout == "initial\n"
 
 
 @pytest.mark.database

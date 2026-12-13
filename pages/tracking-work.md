@@ -18,11 +18,12 @@ dl start                     # start or resume this repository's task
 dl pause                     # pause it
 dl cancel                    # delete its running or paused task and tracked time
 dl commit "Describe changes" # commit, complete the task and push
+dl merge topic "Merge topic" # complete the task with a local merge commit instead
 ```
 
 Only one task runs at a time. Switching repositories with `dl start` pauses the
 previous task. Returning to a paused repository resumes its unfinished task;
-paused time is excluded from reports. After committing, `dl start` creates a new
+paused time is excluded from reports. After completing a task, `dl start` creates a new
 task for that repository.
 
 Use `dl cancel` to discard this repository's unfinished task, whether running
@@ -45,11 +46,19 @@ Paused tasks:
 The paused list also appears when no task is running. It is omitted when there
 are no paused tasks.
 
-## Commit and recovery
+## Finishing with a commit or merge
 
 `dl commit` stages the repository's changes, creates a commit, records the
-completed task and pushes. If recording a successful commit fails, recover with
-the full commit SHA:
+completed task and pushes.
+
+`dl merge <branch> "<message>"` merges the named branch into the current branch
+without pushing. It uses `--no-ff` so that even a fast-forwardable branch gets
+a merge commit with your message. DevLog closes the task against that commit.
+If the branch is already merged, Git fails, or there are conflicts, the task
+stays open. For a conflict, either abort with `git merge --abort`, or resolve
+it, finish the merge with Git, and record the resulting merge commit as below.
+
+If Git created a commit but DevLog couldn't confirm recording it, use its full SHA:
 
 ```bash
 dl commit --record FULL_COMMIT_SHA

@@ -9,7 +9,7 @@ class CommitTask:
     def __init__(self, local, client):
         self.local, self.client = local, client
 
-    def run(self, message, *, record=None, completed=lambda result: None):
+    def run(self, message, *, record=None, merge_branch=None, completed=lambda result: None):
         repository = self.local.repository.identity
         sha, actual_message = self.local.commit_details(record) if record else (None, message)
         if not isinstance(actual_message, str) or not actual_message.strip() or len(actual_message.encode("utf-8")) > DTracking.MAX_COMMIT_MESSAGE:
@@ -38,6 +38,10 @@ class CommitTask:
         if record:
             finish(sha)
             return ()
+        if merge_branch is not None:
+            merge_sha, output = self.local.merge(merge_branch, message)
+            finish(merge_sha)
+            return (output,)
         return self.local.git.commit(message, on_committed=finish)
 
 

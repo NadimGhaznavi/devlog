@@ -19,7 +19,9 @@ HTTP report --> activity/Report ----------------------+
 The CLI runs Git and release scripts on the local machine. `LocalRepository`
 resolves the checkout and its GitHub identity. `CommitTask` checks that a task
 exists before staging changes, coordinates the commit, and records completion
-before pushing. `dl publish` invokes the repository's existing release script;
+before pushing. For `dl merge`, the same task preflight and completion requests
+surround a local `--no-ff` merge instead. Only a new merge commit is recorded;
+the merge command does not push. `dl publish` invokes the repository's existing release script;
 it is unrelated to the Git component's managed-file publication operation.
 No release automation is invented or run by installation.
 
