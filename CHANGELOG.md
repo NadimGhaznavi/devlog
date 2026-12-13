@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13 @ 09:50
+
 ### Summary
 
 A task can now end at a local merge commit, with the merge message and SHA
