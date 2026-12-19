@@ -10,7 +10,7 @@ translation_key: devlog-home
 permalink: /
 ---
 
-![DevLog Main Page](/pages/images/main-page.png)
+![DevLog logo]({{ site.logo | relative_url }})
 
 **DevLog** tracks time spent working in GitHub repositories. This is an application that
 I developed for myself. I wanted to get a sense of how much time I was spending on my
@@ -18,11 +18,13 @@ Open Source projects.
 
 The app supports viewing the tasks for a day or for a project.
 
-![Daily Tasks](/pages/images/daily-tasks.png)
+![DevLog Main Page]({{ '/pages/images/main-page.png' | relative_url }})
+
+![Daily Tasks]({{ '/pages/images/daily-tasks.png' | relative_url }})
 
 Task times can be edited.
 
-![Task Editing](/pages/images/task.png)
+![Task Editing]({{ '/pages/images/task.png' | relative_url }})
 
 This is another fine project from the [Bear and Moose](https://www.osoyalce.com) family.
 

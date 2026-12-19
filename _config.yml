@@ -1,3 +1,4 @@
+# BMFORGE_COMPONENT: bmforge.github-pages; spec_version: 0.1.0
 # Welcome to Jekyll!
 #
 # This config file is meant for settings that affect your entire site, values
@@ -164,6 +165,17 @@ include:
   - .htaccess
   - pages
 exclude:
+  - AGENTS.md
+  - Containerfile
+  - container.json
+  - credentials.json
+  - conf
+  - deploy
+  - devlog
+  - pyproject.toml
+  - scripts
+  - systemd
+  - tests
   - "*.sublime-project"
   - "*.sublime-workspace"
   - vendor

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install a prepared DevLog checkout under /opt/prod/devlog."""
+"""Manage a native DevLog installation or its separate container resources."""
 
 import argparse
 import grp
@@ -35,7 +35,8 @@ DATABASE_KEYS: Final[tuple[str, ...]] = (
 MANIFEST = ".installation-manifest.json"
 VERSION_MARKER = ".deployment-version"
 CONSTANTS = Path("devlog/constants/DDevLog.py")
-BMFORGE_COMPONENT = {"id": "bmforge.installation", "spec_version": "0.1.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.installation", "spec_version": "0.2.0"}
+CONTAINER_RESOURCES = True
 
 
 def reject_installed_path_symlinks():
@@ -46,12 +47,19 @@ def reject_installed_path_symlinks():
             raise RuntimeError(f"Refusing symlinked installation path: {path}")
 
 
+def load_helper(name):
+    path = SOURCE / "scripts" / (name + ".py")
+    if path.resolve() != path or not path.is_file():
+        raise ValueError(f"Expected a regular helper at {path}")
+    spec = importlib.util.spec_from_file_location(name, path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    return helper
+
+
 def package_version():
     """Check packaging against literal CMDB metadata before any host changes."""
-    checker_file = SOURCE / "scripts/check-cmdb.py"
-    spec = importlib.util.spec_from_file_location("devlog_cmdb_checker", checker_file)
-    checker = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(checker)
+    checker = load_helper("check-cmdb")
     data = checker.validate((SOURCE / CONSTANTS).read_text(encoding="utf-8"),
                             "DevLog", CONSTANTS.as_posix())
     version = tomllib.loads((SOURCE / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
@@ -226,7 +234,43 @@ def server_host(value):
     return str(address)
 
 
+def container_lifecycle(args):
+    """Preflight both owners before making changes. Never control the workload."""
+    container = load_helper("container_tool")
+    credentials = load_helper("credentials")
+    cfg = container.recipe(SOURCE)
+    if cfg["repository"] != ACCOUNT or credentials.PROJECT != ACCOUNT or not cfg["database"]:
+        raise ValueError("Expected DevLog container resources and database credentials")
+    mode = {"install": "provision", "upgrade": "verify",
+            "uninstall": "revoke" if args.decommission else "retain"}[args.action]
+    container.resources(cfg, args.action, args.dba_file, check=True, creating_login=args.action == "install")
+    steps = credentials.prepare(mode, args.dba_file, expected_database=cfg["database"])
+    if args.check:
+        return
+    if args.decommission:
+        credentials.confirm("decommission")
+    if mode == "provision":
+        for apply in steps:
+            apply()
+    container.resources(cfg, args.action, args.dba_file, check=False)
+    if mode == "revoke":
+        for apply in steps:
+            apply()
+
+
 def arguments(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if CONTAINER_RESOURCES and len(argv) >= 2 and argv[1] == "container-resources":
+        parser = argparse.ArgumentParser(description="Manage DevLog container resources", allow_abbrev=False)
+        parser.add_argument("action", choices=("install", "upgrade", "uninstall"))
+        parser.add_argument("profile", choices=("container-resources",))
+        parser.add_argument("--check", action="store_true")
+        if argv[0] != "upgrade":
+            parser.add_argument("--dba-file", type=Path, required=True)
+        if argv[0] == "uninstall":
+            parser.add_argument("--decommission", action="store_true")
+        parser.set_defaults(dba_file=None, decommission=False)
+        return parser, parser.parse_args(argv)
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     client = actions.add_parser("install", help="Install only the dl client")
@@ -235,8 +279,10 @@ def arguments(argv=None):
     actions.add_parser("install-server", help="Install the server, database, service, and local CLI")
     actions.add_parser("upgrade", help="Upgrade this machine's installed client or server")
     actions.add_parser("uninstall", help="Remove all DevLog files and data, preserving only credentials")
-    for action in actions.choices.values():
+    for name, action in actions.choices.items():
         action.add_argument("--check", action="store_true", help="Validate without changing installed files")
+        if name != "install-server":
+            action.epilog = "For container resources use %(prog)s container-resources --help"
     return parser, parser.parse_args(argv)
 
 
@@ -310,13 +356,13 @@ def provision():
         fd = os.open(credentials, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as stream:
             stream.write(f"DB_HOST=localhost\nDB_PORT=3306\nDB_NAME={DATABASE_NAME}\n"
-                         f"DB_USER={DATABASE_USER}\nDB_PASSWORD={password}\n")
+                         f"DB_USER={DATABASE_USER}\nDB_PASSWORD={password}\nDB_SOCKET=/run/mysqld/mysqld.sock\n")
     values = database_credentials()
     # Match PyMySQL's Latin-1 password bytes and MariaDB's native password hash.
     # Plaintext passwords never enter SQL, shell arguments or error messages.
     digest = hashlib.sha1(values["DB_PASSWORD"].encode("latin1")).digest()
     password_hash = "*" + hashlib.sha1(digest).hexdigest().upper()
-    sql = (f"CREATE DATABASE IF NOT EXISTS `{DATABASE_NAME}` CHARACTER SET utf8mb4;\n"
+    sql = (f"CREATE DATABASE IF NOT EXISTS `{DATABASE_NAME}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n"
            f"CREATE USER IF NOT EXISTS '{DATABASE_USER}'@'localhost' IDENTIFIED BY PASSWORD '{password_hash}';\n"
            f"ALTER USER '{DATABASE_USER}'@'localhost' IDENTIFIED BY PASSWORD '{password_hash}';\n"
            "GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES "
@@ -380,6 +426,12 @@ def main(argv=None):
     parser, args = arguments(argv)
     if sys.version_info < (3, 11):
         parser.error("DevLog requires Python 3.11 or later")
+    if getattr(args, "profile", None) == "container-resources":
+        os.umask(0o077)
+        try:
+            return container_lifecycle(args)
+        except (OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError) as error:
+            parser.exit(1, f"Container resources failed: {error}\n")
     reject_installed_path_symlinks()
     current = BASE / "current"
     if args.action == "upgrade" and not current.is_symlink():
@@ -420,6 +472,11 @@ def main(argv=None):
     for command in required:
         if shutil.which(command) is None:
             parser.error(f"Required executable is missing: {command}")
+    credentials = BASE / DATABASE_ENV
+    if server and (args.action == "upgrade" or credentials.exists() or credentials.is_symlink()):
+        values = database_credentials()
+        if not Path(values.get("DB_SOCKET", "")).is_absolute():
+            raise RuntimeError("Set DB_SOCKET to the absolute local MariaDB socket path in conf/database.env")
     if args.check:
         if args.action == "upgrade":
             config = BASE / "conf/devlog.json"
@@ -429,15 +486,10 @@ def main(argv=None):
         return
     if os.geteuid() != 0:
         parser.error("Run this script with sudo")
-    credentials = BASE / DATABASE_ENV
     if server and (args.action == "upgrade" or credentials.exists() or credentials.is_symlink()):
-        if not credentials.is_file() or credentials.is_symlink():
-            raise RuntimeError("Expected a regular conf/database.env file")
         metadata = credentials.stat()
         if metadata.st_uid != 0 or metadata.st_mode & 0o777 not in (0o600, 0o640):
             raise RuntimeError("database.env must be root-owned and mode 640 or 600")
-        if args.action == "install-server":
-            database_credentials()
     os.umask(0o022)
     previous_release = current.resolve() if current.is_symlink() else None
     previous_unit = UNIT.read_bytes() if server and UNIT.exists() else None

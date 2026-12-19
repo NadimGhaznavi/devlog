@@ -1,8 +1,11 @@
 # DevLog implementation
 
-One systemd process runs the standard-library HTTP display server on
+One process, launched by systemd or the [server image](../Containerfile),
+runs the standard-library HTTP display server on
 `0.0.0.0:19700` and a socket-owning ZMQ REQ/REP thread on
-`tcp://0.0.0.0:19701`. MariaDB runs as its own existing database daemon.
+`tcp://0.0.0.0:19701`. Native installations use a local MariaDB socket.
+The container uses verified TLS 1.3 to the cluster DNS endpoint. The
+[container scenario](up/UC-01.md) covers ownership, delivery and checks.
 
 ```text
 dl (local checkout) -- start/pause/cancel/commit metadata --> ZMQ worker
@@ -158,7 +161,7 @@ existing clients. Completed interval records remain readable without JavaScript.
 Pinned skill versions and source hashes are recorded in `.agents/bmforge/lock.json`.
 There are no BMForge or reference-application imports at runtime.
 
-Both client and server installs expose a standard BMForge installation identity
+Both native client and server installs expose a standard BMForge installation identity
 at `/opt/prod/devlog`: an installed `devlog/constants/DDevLog.py`,
 `.installation-manifest.json` tracking owned resources, and
 `.deployment-version` written only after successful activation. `--check`
@@ -176,7 +179,7 @@ and database declarations in the CMDB-readable installed constants. Server
 installations retain the source declarations. All three lifecycle entry points
 are completed, not inert bootstrap stubs.
 
-Deployment is split between `scripts/install.sh -server HOST` for client-only
+Native deployment is split between `scripts/install.sh -server HOST` for client-only
 machines and `scripts/install-server.sh` for the server machine. Only the server
 installer provisions MariaDB and systemd. The Python package's base dependency
 is PyZMQ; the `server` extra adds Jinja2 and PyMySQL. Both installations provide
