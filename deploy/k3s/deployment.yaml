@@ -17,6 +17,8 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      # The database uses lab DNS. DevLog has no cluster-local DNS dependencies.
+      dnsPolicy: Default
       terminationGracePeriodSeconds: 45
       affinity:
         nodeAffinity:
