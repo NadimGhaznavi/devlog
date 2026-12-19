@@ -27,7 +27,10 @@ with the original publication evidence. Report failures without secrets.
 
 Run `scripts/install.sh --check` or `scripts/uninstall.sh --check` as the
 resource owner. For a database, supply `--dba-file` with the private MariaDB
-client options file. Check the target, account host, ownership markers,
+client options file. Verify the `ssl-ca` path, TLS 1.3 and certificate
+identity for the cluster DNS name. Check that `account_hosts` in both
+manifests matches the approved sources visible to MariaDB. Verify each
+TLS-required login and its grants. Inspect the ownership markers,
 mounts and effective permissions before retrying. Preserve credentials
 outside the resource tree. Uninstall permanently destroys the entire owned
 database and resource directory. Quiesce the application separately first.

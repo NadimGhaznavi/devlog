@@ -4,7 +4,7 @@ lang: en
 locale: en-US
 language_name: English
 component_id: "bmforge.containerization"
-spec_version: "0.2.0"
+spec_version: "0.3.0"
 spec_status: "draft"
 translation_key: bmforge-component-containerization
 ---
@@ -102,7 +102,7 @@ MariaDB schema, replace that value with an object like this one.
 {
   "name": "example",
   "host": "db.lab.osoyalce.com",
-  "account_host": "192.0.2.4"
+  "account_hosts": ["192.0.2.4", "198.51.100.0/255.255.255.0"]
 }
 ```
 
@@ -112,23 +112,38 @@ project. For a database, declare the same three fields in one `mariadb`
 entry in [credentials.json]({{ site.baseurl }}{% link pages/component-credentials.md %}).
 Supply `--dba-file /absolute/path/to/private.cnf` on install, provisioning
 and uninstall, including previews. Use operator-owned mode 0600 options
-with the CA and DBA login outside the resource tree. Require schema,
-grant and login visibility and only the necessary management privileges.
+with the DBA login and one unquoted `ssl-ca=/absolute/path/to/ca.pem`
+line under `[client]`, outside the resource tree. Require schema, grant
+and login visibility and only the necessary management privileges.
 
-Install provisions or verifies the login first. The resource helper creates
+Use the cluster DNS name `db.lab.osoyalce.com` on port 3306. All DBA
+connections explicitly require TCP, TLS 1.3, the configured CA and server
+certificate verification. Mount the trusted CA read-only for application
+connections under the [DB transport contract]({{ site.baseurl }}{% link pages/component-db-server.md %}).
+Keep DBA credentials and CA private keys out of the image and workload.
+
+Replace the illustrative sources with the exact client addresses or networks
+seen by MariaDB. Use a nonempty list of distinct, disjoint IPv4 addresses
+or networks with dotted netmasks. Reject wildcards and unrestricted networks.
+The source set is part of resource ownership. Reordering is harmless.
+Review ownership explicitly before changing the set or adopting a new pin.
+Never translate legacy manifests or rewrite existing ownership markers.
+
+Install provisions or verifies every login first. The resource helper creates
 the dedicated schema with `utf8mb4` and `utf8mb4_unicode_ci`, records ownership
-and grants SELECT, INSERT, UPDATE and DELETE. Use a lowercase alphanumeric
+and grants SELECT, INSERT, UPDATE and DELETE to every declared source
+account. Validate the entire plan before applying any grants. Use a lowercase alphanumeric
 schema name beginning with a letter to avoid grant wildcards. Table definitions
 and migrations belong to the application. `scripts/provision.sh` runs only
-the resource step with an existing login. Upgrade checks the existing
+the resource step with matching manifests and existing TLS-required logins. Upgrade checks the existing
 resource identity and credential delivery without provisioning or changing
 the workload.
 
 **Uninstall destroys the dedicated database and all owned files.** Stop
 writers and unmount separately. Check the inventory, then run
-`scripts/uninstall.sh`. It validates ownership, revokes the schema grants,
+`scripts/uninstall.sh`. It validates ownership, revokes all declared source grants,
 drops the database and deletes the private tree. It preserves credentials
-for reuse. Only `scripts/uninstall.sh --decommission` also retires the login
+for reuse. Only `scripts/uninstall.sh --decommission` also retires all logins
 and other owned credentials after confirmation, including after prior removal.
 Never remove shared schemas or unowned paths. Investigate mismatched markers
 or partial failures before retrying. No publication or workload command
@@ -136,7 +151,7 @@ may trigger removal.
 
 ## Approved runtime modules
 
-The scripts use Python 3.10+ on Linux with `argparse`, `fcntl`, `json`,
+The scripts use Python 3.10+ on Linux with `argparse`, `fcntl`, `ipaddress`, `json`,
 `os`, `pathlib`, `re`, `shutil`, `subprocess`, `sys` and `tempfile`.
 External commands are POSIX sh and dirname, Git, curl, Podman, the project's
 test command, BMConHub's existing recorder CLI, and the MariaDB client only
@@ -157,3 +172,7 @@ Ask before extending the inventory.
 5. In a separately authorized disposable environment, verify the pinned image,
    live registry digest, catalog links, MariaDB grants, deletion and credential
    reuse. Report simulated checks separately from live verification.
+6. Verify both helpers reject invalid sources, mismatched declarations and
+   insecure connections before mutation. Test two sources, one schema, both
+   grants, and revocation of both before the single schema drop. Check
+   TLS 1.3 and CA and hostname enforcement with a disposable server.

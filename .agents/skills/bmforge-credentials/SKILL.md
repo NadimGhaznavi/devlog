@@ -6,7 +6,7 @@ description: Declare application credentials, provision or reuse them through Fr
 # Application credentials
 
 Read `references/specification.md` and `references/engineering-contract.md`.
-This skill is mandatory for new projects. A project with no secrets keeps
+This skill implements `bmforge.credentials` 0.2.0 and is mandatory for new projects. A project with no secrets keeps
 an empty manifest and needs no credential infrastructure.
 
 1. Identify the owner, issuing system, target environment, role, consumer
@@ -21,6 +21,12 @@ an empty manifest and needs no credential infrastructure.
    files or a specific K3s namespace. Verify the selected Kerberos identity,
    realm and Kubernetes context before any live operation. Applications read
    the delivered files. Keep the provisioner's authority out of the workload.
+   For MariaDB use `db.lab.osoyalce.com:3306` in the lab and declare one
+   `account_hosts` list of exact IPv4 addresses or disjoint dotted-mask
+   networks per username. Use one Vault password, `REQUIRE SSL` per source,
+   and TLS 1.3 with explicit CA and hostname verification for DBA operations.
+   Inspect ownership before changing the source set. Reconcile interrupted
+   rotation against every login before delivery.
 4. Follow `bmforge-installation` for ordering. Preflight the entire operation.
    Verify on upgrade. Uninstall destroys owned state and keeps credentials.
    Only confirmed `uninstall.sh --decommission` retires all owned credentials.

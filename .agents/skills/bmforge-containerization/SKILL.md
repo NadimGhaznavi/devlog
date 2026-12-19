@@ -5,7 +5,7 @@ description: Prepare a release image for BMConHub using Podman, standard scripts
 
 # Containerization
 
-Read `references/specification.md` (bmforge.containerization 0.2.0),
+Read `references/specification.md` (bmforge.containerization 0.3.0),
 `references/engineering-contract.md` and the project's own instructions.
 Treat the bundled assets as the pinned implementation. Skill installation
 never authorizes publication, provisioning, removal or application edits.
@@ -21,7 +21,10 @@ never authorizes publication, provisioning, removal or application edits.
    root and `assets/docs/container.md` to `docs/container.md`. Customize only
    the recipe, runbook and application build inputs. Use the existing
    installation wrappers with `CONTAINER_RESOURCES = True` and declare the
-   exact login in `credentials.json`. Adopt the installation and credentials
+   same `name`, `host` and nonempty `account_hosts` set in `credentials.json`.
+   Use `db.lab.osoyalce.com:3306` in the lab. Verify TLS 1.3, CA and hostname
+   for DBA and application connections. Mount the CA read-only. Test all
+   grants and revocations against one owned schema. Adopt the installation and credentials
    skills explicitly for resource management in an existing application.
    Keep credentials out of files, tests, source control and build context.
 3. Write the application's root `Containerfile` and `.containerignore`.

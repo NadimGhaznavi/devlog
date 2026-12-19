@@ -2,6 +2,7 @@
 import argparse
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-BMFORGE_COMPONENT = {"id": "bmforge.credentials", "spec_version": "0.1.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.credentials", "spec_version": "0.2.0"}
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = "__PROJECT_SLUG__"
 FILE_ROOT = (Path("/etc") / PROJECT / "credentials" if os.geteuid() == 0
@@ -22,6 +23,32 @@ ACTIONS = ("provision", "verify", "status", "rotate", "revoke")
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def account_hosts(hosts):
+    require(isinstance(hosts, list) and hosts, "Declare at least one MariaDB account_hosts entry")
+    networks = []
+    for host in hosts:
+        require(isinstance(host, str), "Expected an IPv4 address or network")
+        network = ipaddress.IPv4Network(host)
+        require(network.prefixlen and host in (str(network.network_address), network.with_netmask)
+                and not any(network.overlaps(other) for other in networks),
+                "Use distinct IPv4 addresses or disjoint networks with dotted netmasks")
+        networks.append(network)
+    return sorted(hosts)
+
+
+def database_client(host, dba_file):
+    require(dba_file and dba_file.is_absolute() and dba_file.resolve() == dba_file
+            and dba_file.is_file() and dba_file.stat().st_uid == os.geteuid()
+            and dba_file.stat().st_mode & 0o777 == 0o600, "Supply a private operator-owned --dba-file")
+    # Supply the CA explicitly so client defaults cannot select unverified TLS.
+    paths = re.findall(r"(?m)^[ \t]*ssl-ca[ \t]*=[ \t]*(/[^\r\n]+)", dba_file.read_text())
+    require(len(paths) == 1 and Path(paths[0].strip()).is_file(),
+            "Set ssl-ca to one absolute CA file in the DBA options")
+    return ["mariadb", f"--defaults-file={dba_file}", "--protocol=tcp", f"--host={host}",
+            "--port=3306", "--ssl", f"--ssl-ca={paths[0].strip()}", "--ssl-verify-server-cert",
+            "--tls-version=TLSv1.3", "--batch", "--skip-column-names"]
 
 
 def unique(pairs):
@@ -45,13 +72,13 @@ def manifest():
         fields = {"type", "vault"}
         require(kind in ("secret", "mariadb", "external"), "Unsupported credential type")
         if kind == "mariadb":
-            fields.update(("name", "host", "account_host"))
+            fields.update(("name", "host", "account_hosts"))
             require(re.fullmatch("[a-z][a-z0-9]{0,62}", item["name"])
                     and item["name"] not in ("root", "mysql", "sys", "test")
-                    and re.fullmatch("[A-Za-z0-9][A-Za-z0-9.-]*", item["host"])
-                    and re.fullmatch("[A-Za-z0-9][A-Za-z0-9./%-]*", item["account_host"]),
+                    and re.fullmatch("[A-Za-z0-9][A-Za-z0-9.-]*", item["host"]),
                     "Invalid dedicated MariaDB login")
-            account = (item["name"], item["host"].lower(), item["account_host"].lower())
+            item["account_hosts"] = account_hosts(item["account_hosts"])
+            account = (item["name"], item["host"].lower())
             require(account not in accounts, "Duplicate database account")
             accounts.add(account)
         if "namespace" in item:
@@ -105,44 +132,53 @@ def lookup(item, owner):
 
 
 def database(item, dba_file, value, action):
-    require(dba_file and dba_file.is_absolute() and dba_file.resolve() == dba_file
-            and dba_file.is_file() and dba_file.stat().st_uid == os.geteuid()
-            and dba_file.stat().st_mode & 0o777 == 0o600, "Supply a private operator-owned --dba-file")
-    client = ["mariadb", f"--defaults-file={dba_file}", "--protocol=tcp", "--ssl-verify-server-cert",
-              f"--host={item['host']}", "--batch", "--skip-column-names"]
-    name, host = item["name"], item["account_host"]
-    account = f"'{name}'@'{host}'"
+    client = database_client(item["host"], dba_file)
+    name = item["name"]
 
     def sql(statement):
-        return command(client, data=(statement + ";\n").encode()).strip()
+        # Preserve an empty trailing ssl_type so an insecure login is identified.
+        return command(client, data=(statement + ";\n").encode()).rstrip(b"\r\n")
 
     def verifier(password):
         # MariaDB mysql_native_password wire format. Send only the verifier over TLS.
         return "*" + hashlib.sha1(hashlib.sha1(password).digest()).hexdigest().upper()
 
-    current = sql("SELECT plugin,authentication_string FROM mysql.user "
-                  f"WHERE User='{name}' AND Host='{host}'")
-    # A rotation can stop between Vault and ALTER USER. Reconcile only
-    # against the verifier actually installed, never guess or reset it.
     candidates = value.split(b"\n") if value else []
-    if len(candidates) > 1:
-        require(action == "provision" and current, "Incomplete rotation. Inspect and provision this key")
-    if current:
-        matches = [candidate for candidate in candidates
-                   if current == ("mysql_native_password\t" + verifier(candidate)).encode()]
-        require(len(matches) == 1, "Refusing an unverified MariaDB account")
-        value = matches[0]
-    elif action == "rotate":
-        raise ValueError("Missing database login. Provision before rotation")
-    print(f"{action} MariaDB {account} on {item['host']} ({'present' if current else 'absent'})")
+    recovering = len(candidates) == 2
+    require(not recovering or action == "provision", "Incomplete rotation. Inspect and provision this key")
+    # Check every account before changing any login, delivery or vault.
+    installed = {}
+    rows = sql("SELECT Host,plugin,authentication_string,ssl_type FROM mysql.user "
+               f"WHERE User='{name}'")
+    for row in rows.splitlines():
+        host, plugin, password_hash, tls = row.split(b"\t")
+        host = host.decode()
+        require(host in item["account_hosts"], "Unexpected source for dedicated MariaDB login")
+        matches = [candidate for candidate in candidates if verifier(candidate).encode() == password_hash]
+        require(plugin == b"mysql_native_password" and tls == b"ANY" and len(matches) == 1,
+                f"Refusing unverified MariaDB account or TLS policy for {name}@{host}")
+        installed[host] = matches[0]
+
+    for host in item["account_hosts"]:
+        present = host in installed
+        require(present or not (action == "rotate" or recovering), "Missing login during rotation")
+        print(f"{action} MariaDB {name}@{host} on {item['host']} ({'present' if present else 'absent'})")
+
+    if recovering:
+        # Keep the old password if no ALTER succeeded. Finish a split rotation
+        # only when every account matches one of the two owned candidates.
+        value = candidates[1] if candidates[1] in installed.values() else candidates[0]
 
     def apply(secret):
-        if action == "revoke":
-            if current:
-                sql(f"DROP USER {account}")
-        elif not current or action == "rotate":
-            verb = "ALTER" if current else "CREATE"
-            sql(f"{verb} USER {account} IDENTIFIED VIA mysql_native_password USING '{verifier(secret)}'")
+        for host in item["account_hosts"]:
+            account = f"'{name}'@'{host}'"
+            if action == "revoke":
+                if host in installed:
+                    sql(f"DROP USER {account}")
+            elif installed.get(host) != secret:
+                verb = "ALTER" if host in installed else "CREATE"
+                sql(f"{verb} USER {account} IDENTIFIED VIA mysql_native_password "
+                    f"USING '{verifier(secret)}' REQUIRE SSL")
     return apply, value
 
 

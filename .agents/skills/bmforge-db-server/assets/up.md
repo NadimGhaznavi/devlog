@@ -20,9 +20,11 @@ Compose the domain database interface with the unchanged DbMgr. Keep SQL and tra
 
 **Pinned references only** — [`DbMgr.py`](../../../.agents/skills/bmforge-db-server/assets/DbMgr.py) · [`VisitDb.py`](../../../.agents/skills/bmforge-db-server/references/source/mycount/mycount/interface/VisitDb.py)
 
+Use the cluster DNS name, trusted CA and verified TLS 1.3 for TCP.
+
 ## Acceptance
 
-Read back a committed change. Induce a failure mid-transaction and query the previous state from a separate connection.
+Read back a committed change. Induce a failure mid-transaction and query the previous state from a separate connection. Check the negotiated TLS session and reject untrusted, expired, wrong-host and downgrade cases.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
 

@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-DevLog now includes BMForge guidance for containerization, credential management
-and Unified Process documentation alongside the updated installation guidance.
+DevLog's pinned BMForge guidance now covers verified MariaDB connections over
+TLS 1.3 and access from multiple approved networks. The project also includes
+updated installation guidance and Unified Process documentation templates.
 
 ### Added
 
@@ -21,6 +22,9 @@ and Unified Process documentation alongside the updated installation guidance.
 
 - Refresh the 12 pinned skills, manager and lockfile from BMForge v0.27.0
   (`0be982c71a3c`). The installation specification advances from 0.1.3 to 0.2.0.
+- Update the containerization (0.3.0), credentials (0.2.0) and database server
+  (0.6.0) skills from BMForge v0.28.0 (`69bfb762d812`). Runtime adoption remains
+  separate.
 
 ## [1.0.0] - 2026-12-13 @ 09:50
 

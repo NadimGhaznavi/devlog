@@ -18,9 +18,11 @@ The issuer owns authority, the provisioner verifies identity and destination, an
 
 Declare names and targets in the manifest. Provision through the project scripts. Keep values out of source, diagrams and evidence. An empty declaration needs no provisioning service.
 
+For MariaDB, manage one password for all TLS-required source accounts.
+
 ## Acceptance
 
-With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after uninstall.
+With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after uninstall. Interrupt rotation between accounts and verify recovery before delivery.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
 
