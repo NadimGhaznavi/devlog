@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19 @ 08:45
+
+### Summary
+
+DevLog supports a non-root K3s server with verified TLS 1.3 connections to
+MariaDB. The web interface and local `dl` client share one lab DNS name.
+
+### Added
+
+- Expose the K3s web interface and ZeroMQ service through
+  `devlog.lab.osoyalce.com` on TCP ports 31700 and 31701 respectively.
+  Add a single-worker Deployment with read-only credential and CA mounts,
+  health checks and instructions for switching the installed client.
+- Pin `bmforge-containerization` 0.2.0, `bmforge-credentials` 0.1.0 and
+  `bmforge-up-docs` 0.1.0 from BMForge v0.27.0, bringing the project to 15 skills.
+- Add the Podman build, locked release tests, BMConHub publisher and
+  `container-resources` lifecycle. Deliver one FreeIPA Vault credential to
+  K3s for both TLS-required logins. Keep credentials on container removal
+  until confirmed decommission.
+- Add offline schema output, read-only checks and a separately reviewed
+  1.0.0 migration. Test credential recovery, publication retries, schema
+  drift and exact Git tag identity. Document the operator workflow and checks.
+
+### Changed
+
+- Refresh the 12 pinned skills, manager and lockfile from BMForge v0.27.0
+  (`0be982c71a3c`). The installation specification advances from 0.1.3 to 0.2.0.
+- Adopt the containerization (0.3.0), credentials (0.2.0) and database server
+  (0.6.0) skills from BMForge v0.28.0 (`69bfb762d812`).
+- Pin PyMySQL 1.2.0. TCP requires an absolute `DB_SSL_CA` path and local
+  installations require an explicit `DB_SOCKET`. Existing installations need
+  a configuration and schema review before upgrading.
+- Update the installation guide, use the configured logo on the home page
+  and exclude application files and provisioning manifests from the Pages build.
+
 ## [1.0.0] - 2026-12-13 @ 09:50
 
 ### Summary

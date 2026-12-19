@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Upgrade this machine's installed client or server, preserving configuration.
+# Upgrade the native role or verify the selected container resources.
 set -euo pipefail
-exec python3 "$(dirname -- "${BASH_SOURCE[0]}")/deploy.py" upgrade "$@"
+exec python3 -IB "$(dirname -- "${BASH_SOURCE[0]}")/deploy.py" upgrade "$@"

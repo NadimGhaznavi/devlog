@@ -4,6 +4,11 @@ Track time spent working in GitHub repositories, from the command line to daily 
 
 [Project website and documentation](https://devlog.osoyalce.com/)
 
+For the server image and cluster database, see the
+[container runbook](docs/container.md) and [design and checks](docs/up/UC-01.md).
+Before upgrading a native server, review the
+[1.0.0 database changes](docs/container.md#existing-devlog-data).
+
 Run `dl cancel` inside a repository to delete its running or paused task and all
 of that task's tracked time. Completed tasks are retained. Git commits and
 working files are unchanged. If another repository's task is running, it keeps

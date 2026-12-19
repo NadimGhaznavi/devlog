@@ -12,7 +12,11 @@ translation_key: devlog-installation
 DevLog has a command-line client for each machine where you work and a server
 that stores tasks and serves reports. Both can run on the same machine.
 
-## Requirements
+For a containerized server, follow the [container runbook](https://github.com/NadimGhaznavi/devlog/blob/main/docs/container.md)
+in the release checkout. Use the explicit `container-resources` profile for
+cluster resources. The commands below manage native installations.
+
+## Native requirements
 
 Requires Python 3.11+ and Git. The server also needs Linux/systemd and local
 MariaDB with administrator socket access. Use a release checkout and run the
@@ -50,8 +54,15 @@ The supplied report timezone is `America/Toronto`. Set `timezone` in the server
 configuration to your IANA timezone and restart `devlog.service` after changing
 server settings. Database credentials are stored separately in
 `/opt/prod/devlog/conf/database.env`.
+Set `DB_SOCKET` to the absolute path of the local MariaDB socket.
+Fresh installations use `/run/mysqld/mysqld.sock` by default.
 
 ## Check and upgrade
+
+Before upgrading a 1.0.0 server, back up DevLog and review the
+[schema migration](https://github.com/NadimGhaznavi/devlog/blob/main/docs/container.md#existing-devlog-data).
+The installer rejects incompatible collations. It never converts existing
+columns automatically.
 
 Append `--check` to an installation, upgrade or uninstall command to check its
 prerequisites without changing the host. For example:

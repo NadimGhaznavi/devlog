@@ -53,7 +53,7 @@ def db_options():
                             password=os.environ.get("DEVLOG_TEST_DB_PASSWORD", ""), autocommit=True)
     try:
         with admin.cursor() as cursor:
-            cursor.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4")
+            cursor.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
             cursor.execute(f"CREATE USER '{name}'@'localhost' IDENTIFIED BY %s", (password,))
             cursor.execute(f"GRANT ALL ON `{name}`.* TO '{name}'@'localhost'")
         options = dict(host="localhost", port=3306, user=name, password=password, database=name,

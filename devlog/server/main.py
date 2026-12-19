@@ -1,4 +1,4 @@
-"""One systemd process owns the HTTP listener and ZMQ worker."""
+"""One DevLog process owns the HTTP listener and ZMQ worker."""
 
 import argparse
 from http.server import ThreadingHTTPServer

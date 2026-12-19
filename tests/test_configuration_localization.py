@@ -49,8 +49,8 @@ def test_database_file_is_data_not_shell(tmp_path, monkeypatch):
     config = Configuration(ROOT / "conf/devlog.json")
     password = "$(touch /tmp/never-run-this); 'literal'"
     credentials = tmp_path / "database.env"
-    credentials.write_text("DB_HOST=localhost\nDB_USER=devlog\nDB_NAME=devlog\nDB_PASSWORD=" + password + "\n")
+    credentials.write_text("DB_HOST=localhost\nDB_SOCKET=/run/mysql.sock\nDB_USER=devlog\nDB_NAME=devlog\nDB_PASSWORD=" + password + "\n")
     monkeypatch.setenv("DEVLOG_DATABASE_ENV", str(credentials))
-    for key in ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SOCKET"):
+    for key in ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_PASSWORD_FILE", "DB_SOCKET", "DB_SSL_CA"):
         monkeypatch.delenv(key, raising=False)
     assert config.database()["password"] == password

@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devlog
+  namespace: devlog
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: devlog
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: devlog
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 45
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [wintermute, neuromancer]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: devlog
+          # Supply the verified image with kubectl set image --local before applying.
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 19700
+            - name: zmq
+              containerPort: 19701
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 10
+            periodSeconds: 15
+            failureThreshold: 2
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/ipa
+              readOnly: true
+            - name: database
+              mountPath: /run/secrets/devlog-database
+              readOnly: true
+      volumes:
+        - name: ca
+          configMap:
+            name: devlog-ca
+        - name: database
+          secret:
+            secretName: devlog-database
+            defaultMode: 0440
+            items:
+              - key: value
+                path: value
