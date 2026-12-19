@@ -1,6 +1,7 @@
 """Project-owned Podman publication and explicit resource management."""
 import argparse
 import fcntl
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-BMFORGE_COMPONENT = {"id": "bmforge.containerization", "spec_version": "0.2.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.containerization", "spec_version": "0.3.0"}
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = "registry.lab.osoyalce.com"
 RUNBOOK = "docs/container.md"
@@ -23,8 +24,40 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def account_hosts(hosts):
+    require(isinstance(hosts, list) and hosts, "Declare at least one MariaDB account_hosts entry")
+    networks = []
+    for host in hosts:
+        require(isinstance(host, str), "Expected an IPv4 address or network")
+        network = ipaddress.IPv4Network(host)
+        require(network.prefixlen and host in (str(network.network_address), network.with_netmask)
+                and not any(network.overlaps(other) for other in networks),
+                "Use distinct IPv4 addresses or disjoint networks with dotted netmasks")
+        networks.append(network)
+    return sorted(hosts)
+
+
+def database_client(host, dba_file):
+    require(dba_file and dba_file.is_absolute() and dba_file.resolve() == dba_file
+            and dba_file.is_file() and dba_file.stat().st_uid == os.geteuid()
+            and dba_file.stat().st_mode & 0o777 == 0o600, "Supply a private operator-owned --dba-file")
+    # Supply the CA explicitly so client defaults cannot select unverified TLS.
+    paths = re.findall(r"(?m)^[ \t]*ssl-ca[ \t]*=[ \t]*(/[^\r\n]+)", dba_file.read_text())
+    require(len(paths) == 1 and Path(paths[0].strip()).is_file(),
+            "Set ssl-ca to one absolute CA file in the DBA options")
+    return ["mariadb", f"--defaults-file={dba_file}", "--protocol=tcp", f"--host={host}",
+            "--port=3306", "--ssl", f"--ssl-ca={paths[0].strip()}", "--ssl-verify-server-cert",
+            "--tls-version=TLSv1.3", "--batch", "--skip-column-names"]
+
+
+def unique(pairs):
+    result = dict(pairs)
+    require(len(result) == len(pairs), "Duplicate manifest field")
+    return result
+
+
 def recipe(root):
-    cfg = json.loads((root / "container.json").read_text())
+    cfg = json.loads((root / "container.json").read_text(), object_pairs_hook=unique)
     require(set(cfg) == {"project", "repository", "platform", "test", "smoke", "config", "database"},
             "Use the documented container.json keys")
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", cfg["project"]),
@@ -38,12 +71,12 @@ def recipe(root):
     require(isinstance(cfg["config"], dict), "Expected a non-secret config object")
     db = cfg["database"]
     if db is not None:
-        require(set(db) == {"name", "host", "account_host"} and
+        require(set(db) == {"name", "host", "account_hosts"} and
                 re.fullmatch(r"[a-z][a-z0-9]{0,62}", db["name"]) and
-                db["name"] not in {"mysql", "sys", "test"} and
-                re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", db["host"]) and
-                re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./%-]*", db["account_host"]),
-                "Expected a dedicated database, server and account host")
+                db["name"] not in {"root", "mysql", "sys", "test"} and
+                re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", db["host"]),
+                "Expected a dedicated database, server and account_hosts")
+        db["account_hosts"] = account_hosts(db["account_hosts"])
     return cfg
 
 
@@ -139,12 +172,9 @@ def sql(client, statement):
 
 def database_plan(db, dba, identity, remove, creating_login=False):
     """Validate ownership before any change. Grant only after credential provisioning."""
-    require(dba and dba.is_absolute() and dba.resolve() == dba and dba.is_file()
-            and dba.stat().st_uid == os.geteuid() and dba.stat().st_mode & 0o777 == 0o600, "Supply a private, operator-owned --dba-file")
-    client = ["mariadb", f"--defaults-file={dba.resolve()}", "--protocol=tcp",
-              f"--host={db['host']}", "--ssl-verify-server-cert", "--batch", "--skip-column-names"]
-    name, host = db["name"], db["account_host"]
-    account = f"'{name}'@'{host}'"
+    client = database_client(db["host"], dba)
+    name = db["name"]
+    require(len(identity.encode()) <= 2048, "Database ownership marker exceeds 2048 bytes")
     schema = sql(client, "SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME "
                  f"FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='{name}'")
     statements = []
@@ -161,18 +191,21 @@ def database_plan(db, dba, identity, remove, creating_login=False):
             "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci",
             f"INSERT INTO {marker} VALUES (UNHEX('{identity.encode().hex()}'))",
         ])
-    criteria = f"User='{name}' AND Host='{host}'"
-    grant = sql(client, f"SELECT 1 FROM mysql.db WHERE {criteria} AND Db='{name}'")
-    require(schema or not grant, "Unowned database grants exist")
-    if remove:
-        if grant:
-            statements.append(f"REVOKE ALL PRIVILEGES ON `{name}`.* FROM {account}")
-        if schema:
-            statements.append(f"DROP DATABASE `{name}`")
-    else:
-        require(creating_login or sql(client, f"SELECT 1 FROM mysql.user WHERE {criteria}") == "1",
-                "Missing dedicated MariaDB login. Provision its credential first")
-        statements.append(f"GRANT SELECT, INSERT, UPDATE, DELETE ON `{name}`.* TO {account}")
+    for host in db["account_hosts"]:
+        account = f"'{name}'@'{host}'"
+        criteria = f"User='{name}' AND Host='{host}'"
+        grant = sql(client, f"SELECT 1 FROM mysql.db WHERE {criteria} AND Db='{name}'")
+        require(schema or not grant, "Unowned database grants exist")
+        if remove:
+            if grant:
+                statements.append(f"REVOKE ALL PRIVILEGES ON `{name}`.* FROM {account}")
+        else:
+            require(creating_login or sql(client, f"SELECT 1 FROM mysql.user WHERE {criteria} "
+                                         "AND ssl_type='ANY' AND plugin='mysql_native_password'") == "1",
+                    f"Missing TLS-required dedicated MariaDB login {account}")
+            statements.append(f"GRANT SELECT, INSERT, UPDATE, DELETE ON `{name}`.* TO {account}")
+    if remove and schema:
+        statements.append(f"DROP DATABASE `{name}`")
     return client, statements
 
 
@@ -209,7 +242,7 @@ def resources(cfg, action, dba_file, *, check, creating_login=False):
                     (not settings.exists() or settings.is_file()), "Invalid configuration or data path")
     if db and action != "upgrade":
         client, statements = database_plan(db, dba_file, identity, remove, creating_login)
-        print(f"Database {db['name']} on {db['host']} as {db['name']}@{db['account_host']}")
+        print(f"Database {db['name']} on {db['host']}")
         for statement in statements:
             print("  ", statement.split(" VALUES")[0])
     print(f"{'Would ' if check else ''}{action} {root}", flush=True)
@@ -250,6 +283,17 @@ def main():
     if args.action == "publish":
         publish(cfg, args.tag, os.getenv("BMCONHUB_RECORDER"))
     else:
+        db = cfg["database"]
+        if db:
+            path = ROOT / "credentials.json"
+            require(path.is_file() and not path.is_symlink(), "Missing regular credentials.json")
+            manifest = json.loads(path.read_text(), object_pairs_hook=unique)
+            matches = [item for item in manifest["credentials"].values()
+                       if item["type"] == "mariadb" and item["name"] == db["name"]
+                       and item["host"] == db["host"]]
+            require(manifest["project"] == cfg["repository"] and len(matches) == 1
+                    and account_hosts(matches[0]["account_hosts"]) == db["account_hosts"],
+                    "Declare the exact container database login in credentials.json")
         resources(cfg, args.action, args.dba_file, check=args.check)
 
 

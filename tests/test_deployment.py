@@ -222,6 +222,7 @@ def test_existing_server_upgrade_does_not_require_admin_database_client(deployme
     module, base, unit, commands = deployment
     (base / "conf").mkdir()
     (base / "conf/installation.json").write_text('{"role":"server"}')
+    (base / "conf/database.env").write_text(CREDENTIALS + "DB_SOCKET=/run/mysqld/mysqld.sock\n")
     (base / "conf/devlog.json").write_text("{}")
     release = base / "releases/0.1.0-1234"
     release.mkdir(parents=True)
@@ -233,6 +234,17 @@ def test_existing_server_upgrade_does_not_require_admin_database_client(deployme
     assert (base / "current").is_symlink()
     assert commands == []
     assert not unit.exists()
+
+
+def test_native_reinstall_checks_legacy_transport_before_any_mutation(deployment):
+    module, base, unit, commands = deployment
+    (base / "conf").mkdir()
+    credentials = base / "conf/database.env"
+    credentials.write_text(CREDENTIALS)
+    for args in (["install-server", "--check"], ["install-server"]):
+        with pytest.raises(RuntimeError, match="DB_SOCKET"):
+            module.main(args)
+    assert not commands and not unit.exists() and credentials.read_text() == CREDENTIALS
 
 
 def test_server_install_has_no_client_host_requirement(deployment):

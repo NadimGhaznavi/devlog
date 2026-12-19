@@ -6,9 +6,10 @@ for a file path or symbol, then read the use case on the matching page.
 
 ## Application goals
 
-Add one link per goal here, with the actor, expected outcome and review
-state. Group minor variations under the same goal. Keep open decisions
-beside the affected scenario.
+- [UC-01 · Run DevLog against the MariaDB cluster](UC-01.md).
+  Operators can build the image and prepare access for both approved networks.
+  Database migration is verified. The deployment runbook covers DNS,
+  NodePorts and the installed client's endpoint.
 
 ## Shared capabilities
 

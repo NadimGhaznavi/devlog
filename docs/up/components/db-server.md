@@ -1,8 +1,8 @@
 # UC-DB-SERVER · Save a complete domain change
 
-[Project scenarios](../README.md) · [bmforge-db-server](../../../.agents/skills/bmforge-db-server/references/specification.md) `0.5.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-db-server](../../../.agents/skills/bmforge-db-server/references/specification.md) `0.6.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
+DevLog uses this component for [UC-01](../UC-01.md).
 
 ## Use case
 
@@ -20,12 +20,14 @@ Compose the domain database interface with the unchanged DbMgr. Keep SQL and tra
 
 **Pinned references only** — [`DbMgr.py`](../../../.agents/skills/bmforge-db-server/assets/DbMgr.py) · [`VisitDb.py`](../../../.agents/skills/bmforge-db-server/references/source/mycount/mycount/interface/VisitDb.py)
 
+Use the cluster DNS name, trusted CA and verified TLS 1.3 for TCP.
+
 ## Acceptance
 
-Read back a committed change. Induce a failure mid-transaction and query the previous state from a separate connection.
+Read back a committed change. Induce a failure mid-transaction and query the previous state from a separate connection. Check the negotiated TLS session and reject untrusted, expired, wrong-host and downgrade cases.
 
-**Evidence** — Not run. Link tests and record the revision and observed results.
+See [local results and outstanding live checks](../UC-01.md#acceptance).
 
 ## Artifacts
 
-Link the domain operation, schema, manager and transaction tests.
+[TaskDb](../../../devlog/interface/TaskDb.py), [DbMgr](../../../devlog/interface/DbMgr.py), [transactions](../../../tests/test_database.py) and [cluster checks](../../../tests/test_cluster.py).

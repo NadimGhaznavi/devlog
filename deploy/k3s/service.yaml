@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: devlog
+  namespace: devlog
+spec:
+  type: NodePort
+  externalTrafficPolicy: Cluster
+  ipFamilyPolicy: SingleStack
+  ipFamilies: [IPv4]
+  selector:
+    app.kubernetes.io/name: devlog
+  ports:
+    - name: http
+      protocol: TCP
+      port: 19700
+      targetPort: http
+      nodePort: 31700
+    - name: zmq
+      protocol: TCP
+      port: 19701
+      targetPort: zmq
+      nodePort: 31701

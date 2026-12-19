@@ -6,7 +6,7 @@ COPY devlog/ ./devlog/
 COPY conf/devlog.json ./conf/devlog.json
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     DB_HOST=db.lab.osoyalce.com DB_PORT=3306 DB_NAME=devlog DB_USER=devlog \
-    DB_PASSWORD_FILE=/run/secrets/devlog-database/value
+    DB_SSL_CA=/etc/ipa/ca.crt DB_PASSWORD_FILE=/run/secrets/devlog-database/value
 USER 65532:65532
 RUN python -c "from devlog.interface.Configuration import Configuration; Configuration()" && python -m devlog.server.main --version
 EXPOSE 19700/tcp 19701/tcp

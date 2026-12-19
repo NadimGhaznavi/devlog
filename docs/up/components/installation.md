@@ -2,7 +2,7 @@
 
 [Project scenarios](../README.md) · [bmforge-installation](../../../.agents/skills/bmforge-installation/references/specification.md) `0.2.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
+DevLog uses this component for [UC-01](../UC-01.md).
 
 ## Use case
 
@@ -22,8 +22,8 @@ Use the project lifecycle scripts and installation manifest. Preserve credential
 
 In a disposable installation, verify the recorded version, force an upgrade failure and verify the previous record. Check removal and credential retention separately.
 
-**Evidence** — Not run. Link tests and record the revision and observed results.
+See [local results and outstanding live checks](../UC-01.md#acceptance).
 
 ## Artifacts
 
-Link the lifecycle tests and role configuration. Generated scripts start as stubs.
+[Installer](../../../scripts/deploy.py), [install](../../../scripts/install.sh), [upgrade](../../../scripts/upgrade.sh), [uninstall](../../../scripts/uninstall.sh), [native tests](../../../tests/test_deployment.py) and [resource tests](../../../tests/test_container.py).
