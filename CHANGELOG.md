@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+DevLog now includes BMForge guidance for containerization, credential management
+and Unified Process documentation alongside the updated installation guidance.
+
+### Added
+
+- Pin `bmforge-containerization` 0.2.0, `bmforge-credentials` 0.1.0 and
+  `bmforge-up-docs` 0.1.0 from BMForge v0.27.0, bringing the project to 15 skills.
+
+### Changed
+
+- Refresh the 12 pinned skills, manager and lockfile from BMForge v0.27.0
+  (`0be982c71a3c`). The installation specification advances from 0.1.3 to 0.2.0.
+
 ## [1.0.0] - 2026-12-13 @ 09:50
 
 ### Summary
