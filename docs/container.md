@@ -94,6 +94,10 @@ record to a reachable worker. A pod restart alone needs no DNS change.
 Keep these unauthenticated ports on trusted networks. Cluster routing
 can expose them on every reachable node.
 
+The pod inherits the worker's lab DNS configuration (`dnsPolicy: Default`).
+Both workers must resolve `db.lab.osoyalce.com` through their LAN resolvers.
+DevLog does not use cluster-local DNS names.
+
 Confirm the old server is stopped and the DevLog namespace, Secret and
 schema are ready. On first setup create the public CA ConfigMap and Service.
 
@@ -114,10 +118,14 @@ curl -fsS http://devlog.lab.osoyalce.com:31700/health
 dl --server tcp://devlog.lab.osoyalce.com:31701 status
 ```
 
-On Sally set `client.host` to `devlog.lab.osoyalce.com` and `zmq.port` to
-`31701` in `/opt/prod/devlog/conf/devlog.json`. Leave the pod's internal ports
-alone. Check for `DEVLOG_CONFIG` and `DEVLOG_ENDPOINT` overrides, run
-`dl status` without flags and compare with the web report on port 31700.
+Sally's interactive Bash sessions select `~/.config/devlog/devlog.json`
+through `DEVLOG_CONFIG`. The file sets `client.host` to
+`devlog.lab.osoyalce.com` and `zmq.port` to `31701`. The system file
+`/opt/prod/devlog/conf/devlog.json` still points to the native server.
+For an existing shell or automation, run
+`export DEVLOG_CONFIG="$HOME/.config/devlog/devlog.json"`.
+An explicit `--server` or `DEVLOG_ENDPOINT` takes precedence.
+Run `dl status` without flags and compare with the web report on port 31700.
 On failure inspect pod events, image access, mounts and readiness. Restore
 the previous verified digest if compatible. During initial cutover, scale
 the Deployment to zero before considering a return to the native service.

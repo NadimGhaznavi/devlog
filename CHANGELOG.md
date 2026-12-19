@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+DevLog pods use the worker's lab DNS servers to keep health checks and
+reports responsive. Non-root images can read the public application files
+from a private build checkout.
+
+### Fixed
+
+- Inherit the worker's resolver configuration to avoid intermittent cluster
+  DNS timeouts when connecting to MariaDB.
+- Make the image's root-owned code and public configuration readable by
+  the runtime user even when the publisher checks out files with mode 0600.
+- Document Sally's per-user client configuration and verify the installed
+  command against the live web report.
+
 ## [1.0.1] - 2026-12-19 @ 08:45
 
 ### Summary

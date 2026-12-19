@@ -8,8 +8,8 @@ for a file path or symbol, then read the use case on the matching page.
 
 - [UC-01 · Run DevLog against the MariaDB cluster](UC-01.md).
   Operators can build the image and prepare access for both approved networks.
-  Database migration is verified. The deployment runbook covers DNS,
-  NodePorts and the installed client's endpoint.
+  The migrated history, live K3s web report and installed client's
+  connection through the lab NodePorts have been verified.
 
 ## Shared capabilities
 
