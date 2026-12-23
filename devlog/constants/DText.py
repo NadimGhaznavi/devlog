@@ -40,6 +40,8 @@ class DText(StrEnum):
     PAUSED_TASKS = "timer.paused_tasks"
     TASK_PAUSED = "timer.task_paused"
     PAUSE_HELP = "cli.pause_help"
+    DESCRIPTION_HELP = "cli.description_help"
+    INVALID_DESCRIPTION = "error.invalid_description"
     CLOSE_HELP = "cli.close_help"
     CANCEL_HELP = "cli.cancel_help"
     COMMIT_HELP = "cli.commit_help"

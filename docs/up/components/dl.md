@@ -22,7 +22,11 @@ Use the [skill](../../../.agents/skills/bmforge-dl/SKILL.md) for the
 approved operation. If recording fails after Git succeeds, preserve the
 commit and identify it by its full ID.
 
-An explicit `dl publish` request covers the reviewed candidate commit and push. Restart tracking after the commit and verify the exact candidate before publishing. DevLog 2.1.0 cannot save a description with `dl close`. Pause the task and report its ID and intended description in that case.
+An explicit `dl publish` request covers the reviewed candidate commit and push. Restart tracking after the commit and verify the exact candidate before publishing.
+
+Finish work without a commit using `dl close "Verified the rollout"`.
+Both ends must support descriptions. With a client or service older than
+2.1.2, pause the task and report its ID and intended description.
 
 ## Artifacts
 
@@ -31,6 +35,12 @@ The [release script](../../../scripts/new-release.sh) retains its existing appro
 Verify pins with `python3 .agents/bmforge/manage.py verify --project .`.
 
 ## Acceptance
+
+[CLI tests](../../../tests/test_git_cli.py) cover running and paused tasks,
+unchanged Git state and invalid input. [Transport tests](../../../tests/test_transport.py)
+reject missing, blank and oversized descriptions before dispatch.
+[Report tests](../../../tests/test_http.py) check escaped descriptions and
+active time in the daily report and the task detail view.
 
 The installed client 1.0.0 confirmed task 812 in `nadimghaznavi/devlog`
 before skill installation. The following checks remain separate.

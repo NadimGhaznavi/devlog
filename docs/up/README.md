@@ -16,6 +16,8 @@ for a file path or symbol, then read the use case on the matching page.
   [Tracking](../../devlog/activity/Tracking.py). [TaskDb](../../devlog/interface/TaskDb.py)
   completes the task under the tracker lock. [Database tests](../../tests/test_database.py)
   check reported time and [CLI tests](../../tests/test_git_cli.py) check Git state.
+  [HTTP tests](../../tests/test_http.py) verify the saved description and
+  active time in daily reports.
 
 ## Shared capabilities
 

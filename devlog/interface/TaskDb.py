@@ -189,12 +189,12 @@ class TaskDb:
                 result[DTracking.PAUSED_AT] = now.replace(tzinfo=timezone.utc).isoformat()
             return result
 
-    def close(self, repository, *, now=None):
+    def close(self, repository, description, *, now=None):
         """Finish the current task without attaching a Git commit."""
         with self.db.transaction():
             active = self._lock()
             task_id = self._unfinished(repository)[DTracking.TASK_ID]
-            return self._finish(task_id, active, self._now(now), None, None)
+            return self._finish(task_id, active, self._now(now), None, description)
 
     def cancel(self, repository):
         with self.db.transaction():

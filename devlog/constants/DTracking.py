@@ -38,6 +38,7 @@ class DTracking:
     CURRENT_TASK: Final[str] = "current_task"
     PAUSED_AT: Final[str] = "paused_at"
     COMMIT_SHA: Final[str] = "commit_sha"
+    DESCRIPTION: Final[str] = "description"
     MESSAGE: Final[str] = "message"
     PHASE: Final[str] = "phase"
     PREPARE: Final[str] = "prepare"
@@ -63,7 +64,7 @@ class DTracking:
     )
     TASK_HOURS: Final[str] = "task_hours"
     MAX_REPOSITORY: Final[int] = 512
-    MAX_COMMIT_MESSAGE: Final[int] = 16384
+    MAX_TASK_MESSAGE: Final[int] = 16384
     INTERVAL_ID: Final[str] = "interval_id"
     PAUSE_START: Final[str] = "pause_start"
     PAUSE_END: Final[str] = "pause_end"

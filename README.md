@@ -9,9 +9,10 @@ For the server image and cluster database, see the
 The server runs only on K3s. Native clients use ZMQ. For older servers, review the
 [migration instructions](docs/container.md#existing-devlog-data).
 
-Run `dl close` inside a repository to complete its running or paused task and
-keep the tracked time without a commit or merge. Both client and server need
-support for `close`.
+Run `dl close "Verified the container rollout"` inside a repository to finish
+its running or paused task without a commit or merge. The daily report keeps
+the description and tracked time. Both client and server must support
+descriptive closure (2.1.2 or later).
 
 Run `dl cancel` inside a repository to delete its running or paused task and all
 of that task's tracked time. Completed tasks are retained. Git commits and

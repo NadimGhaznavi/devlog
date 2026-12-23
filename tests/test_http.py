@@ -210,6 +210,25 @@ def test_daily_links_drop_repository_and_range_filters():
 
 
 @pytest.mark.database
+def test_descriptive_close_in_daily_report_and_task_detail(service, tasks):
+    repository = "github.com/example/project"
+    for hour, outcome in ((10, "Checked <logs>"), (12, "Repaired café report")):
+        task_id = tasks.start(repository, now=datetime(2026, 10, 25, hour))["task_id"]
+        if hour == 12:
+            tasks.pause(repository, now=datetime(2026, 10, 25, hour, 30))
+        tasks.close(repository, outcome, now=datetime(2026, 10, 25, hour + 1))
+        with urlopen(service["url"] + f"/tasks/{task_id}") as response:
+            detail = response.read().decode()
+        assert "Commit recorded" not in detail
+        assert "<dt>Description</dt>" in detail and "<dt>Completed</dt>" in detail
+        assert ("Checked &lt;logs&gt;" if hour == 10 else outcome) in detail
+    with urlopen(service["url"] + "/daily?day=2026-10-25") as response:
+        daily = response.read().decode()
+    assert "Checked &lt;logs&gt;" in daily and "Repaired café report" in daily
+    assert "<strong>01:30</strong>" in daily
+
+
+@pytest.mark.database
 def test_daily_lists_all_projects_with_hours_clipped_to_local_day(service, tasks):
     for repository, start, end, message in (
         ("previous", datetime(2026, 10, 25, 2), datetime(2026, 10, 25, 3), "Outside before day"),

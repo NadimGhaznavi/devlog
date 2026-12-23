@@ -6,6 +6,7 @@ import re
 from devlog.constants.DText import DText
 from devlog.constants.DRelease import DRelease
 from devlog.constants.DTracking import DTracking, Method
+from devlog.entity.TaskMessage import valid_task_message
 from devlog.entity.TrackingError import TrackingError
 
 
@@ -34,11 +35,16 @@ class Tracking:
             return self.tasks.start(repository)
         if method == Method.PAUSE and set(payload) == {DTracking.REPOSITORY}:
             return self.tasks.pause(repository)
-        if method in (Method.CLOSE, Method.CANCEL):
+        if method == Method.CLOSE:
+            if set(payload) != {DTracking.REPOSITORY, DTracking.DESCRIPTION}:
+                raise TrackingError("invalid_request", DText.INVALID_REQUEST)
+            description = payload[DTracking.DESCRIPTION]
+            if not valid_task_message(description):
+                raise TrackingError("invalid_request", DText.INVALID_DESCRIPTION)
+            return self.tasks.close(repository, description)
+        if method == Method.CANCEL:
             if set(payload) != {DTracking.REPOSITORY}:
                 raise TrackingError("invalid_request", DText.INVALID_REQUEST)
-            if method == Method.CLOSE:
-                return self.tasks.close(repository)
             return self.tasks.cancel(repository)
         if method != Method.COMMIT:
             raise TrackingError("unknown_method", DText.INVALID_REQUEST)
@@ -52,7 +58,7 @@ class Tracking:
             DTracking.REPOSITORY, DTracking.PHASE, DTracking.TASK_ID, DTracking.COMMIT_SHA, DTracking.MESSAGE,
         }:
             task_id, message = payload[DTracking.TASK_ID], payload[DTracking.MESSAGE]
-            if type(task_id) is not int or task_id <= 0 or not sha or not isinstance(message, str) or not message.strip() or len(message.encode("utf-8")) > DTracking.MAX_COMMIT_MESSAGE:
+            if type(task_id) is not int or task_id <= 0 or not sha or not valid_task_message(message):
                 raise TrackingError("invalid_request", DText.INVALID_REQUEST)
             return self.tasks.complete(repository, task_id, sha, message)
         raise TrackingError("invalid_request", DText.INVALID_REQUEST)

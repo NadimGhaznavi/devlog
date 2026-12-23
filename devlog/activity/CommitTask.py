@@ -2,6 +2,7 @@
 
 from devlog.constants.DText import DText
 from devlog.constants.DTracking import DTracking, Method, TaskStatus
+from devlog.entity.TaskMessage import valid_task_message
 from devlog.entity.TrackingError import TrackingError
 
 
@@ -12,7 +13,7 @@ class CommitTask:
     def run(self, message, *, record=None, merge_branch=None, completed=lambda result: None):
         repository = self.local.repository.identity
         sha, actual_message = self.local.commit_details(record) if record else (None, message)
-        if not isinstance(actual_message, str) or not actual_message.strip() or len(actual_message.encode("utf-8")) > DTracking.MAX_COMMIT_MESSAGE:
+        if not valid_task_message(actual_message):
             raise TrackingError("commit_message", DText.COMMIT_MESSAGE)
         prepare = {DTracking.REPOSITORY: repository, DTracking.PHASE: DTracking.PREPARE}
         if sha:
