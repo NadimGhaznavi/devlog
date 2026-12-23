@@ -22,7 +22,7 @@ Use the project recipe and publisher. Verify the digest and receipt before recor
 
 For MariaDB, match both manifests and grant access to one schema from each approved source.
 
-The pinned template sets a 0022 umask for the Git clone so non-root image users can read the checkout. The project publisher is maintained separately.
+The publisher sets a 0022 umask for the Git clone so non-root image users can read the checkout.
 
 ## Acceptance
 

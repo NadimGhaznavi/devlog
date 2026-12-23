@@ -33,6 +33,35 @@ def test_project_recipe_and_pinned_helpers():
                        check=True, capture_output=True)
 
 
+def test_checkout_permissions_for_non_root_image(checkout, tmp_path, monkeypatch):
+    repo, _ = checkout
+    for name in ("docs/container.md", "Containerfile", "container.json", "bin/run"):
+        path = repo / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("fixture")
+    (repo / "bin/run").chmod(0o755)
+    for args in (("add", "."), ("commit", "-m", "Image files"), ("tag", "v1.0.0")):
+        subprocess.run(["git", *args], cwd=repo, check=True)
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{repo.as_uri()}.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/Example/Project.git")
+    workspace = tmp_path / "private"
+    previous = os.umask(0o077)
+    try:
+        workspace.mkdir()
+        src = workspace / "src"
+        container.checkout("Example/Project", "v1.0.0", src)
+        (workspace / "receipt").touch()
+    finally:
+        os.umask(previous)
+    assert workspace.stat().st_mode & 0o777 == 0o700
+    assert (workspace / "receipt").stat().st_mode & 0o777 == 0o600
+    assert (src / "docs").stat().st_mode & 0o777 == 0o755
+    assert (src / "docs/container.md").stat().st_mode & 0o777 == 0o644
+    assert (src / "bin/run").stat().st_mode & 0o777 == 0o755
+
+
 @pytest.mark.parametrize("hosts", [[], ["%"], ["0.0.0.0/0"], ["192.168.0.0/24"],
                                    HOSTS * 2, HOSTS + ["10.42.1.1"]])
 def test_reject_unsafe_or_overlapping_hosts(hosts):

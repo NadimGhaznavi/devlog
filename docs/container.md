@@ -5,6 +5,10 @@ server during cutover. The image contains the server and schema tools.
 Git operations stay on the developer's machine. The resource profile below
 runs as the operator on Sally and leaves the native installation alone.
 
+The publisher keeps its workspace private (0700) and uses umask 0022
+only for the Git clone. This lets UID 65532 read the copied files in the
+image. Keep credentials outside the build context.
+
 ## Prepare resources
 
 Confirm the intended Kerberos principal and realm, FreeIPA Vault access,
