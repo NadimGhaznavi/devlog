@@ -103,7 +103,7 @@ class TaskDb:
         self.db.health()
         rows = self.db.query("SELECT active_task_id FROM tracker_state WHERE singleton_id = 1")
         if len(rows) != 1:
-            raise RuntimeError("DevLog schema is not initialized; run dl-db-init")
+            raise RuntimeError("DevLog schema is not initialized. Ask the database administrator to apply the reviewed schema.")
         self.db.query("""SELECT r.repository_id, t.task_id, i.interval_id, l.release_id, l.tag_bytes
                          FROM repositories r, tasks t, intervals i, releases l LIMIT 0""")
         return True
@@ -124,7 +124,7 @@ class TaskDb:
                 WHERE s.singleton_id = 1
             """, (self._now(now),))
             if len(rows) != 1:
-                raise RuntimeError("DevLog schema is not initialized; run dl-db-init")
+                raise RuntimeError("DevLog schema is not initialized. Ask the database administrator to apply the reviewed schema.")
             rows[0][DTracking.ACTIVE_SECONDS] = float(rows[0].pop("active_microseconds")) / 1000000
             rows[0][DTracking.PAUSED_TASKS] = self.db.query("""
                 SELECT t.task_id, r.identity AS repository
@@ -189,6 +189,13 @@ class TaskDb:
                 result[DTracking.PAUSED_AT] = now.replace(tzinfo=timezone.utc).isoformat()
             return result
 
+    def close(self, repository, *, now=None):
+        """Finish the current task without attaching a Git commit."""
+        with self.db.transaction():
+            active = self._lock()
+            task_id = self._unfinished(repository)[DTracking.TASK_ID]
+            return self._finish(task_id, active, self._now(now), None, None)
+
     def cancel(self, repository):
         with self.db.transaction():
             active = self._lock()
@@ -220,14 +227,19 @@ class TaskDb:
             """, (task_id, repository))
             if not rows or (rows[0]["status"] == TaskStatus.COMPLETED and rows[0]["commit_sha"] != commit_sha):
                 raise TrackingError("task_conflict", DText.TASK_CONFLICT)
-            if rows[0]["status"] != TaskStatus.COMPLETED:
-                if active == task_id:
-                    self._stop(task_id, now)
-                self.db.execute("""
-                    UPDATE tasks SET status = %s, completed_at = %s, commit_sha = %s, commit_message = %s
-                    WHERE task_id = %s
-                """, (TaskStatus.COMPLETED, now, commit_sha, message, task_id))
-            return {"task_id": task_id, "status": TaskStatus.COMPLETED, "commit_sha": commit_sha}
+            if rows[0]["status"] == TaskStatus.COMPLETED:
+                return {"task_id": task_id, "status": TaskStatus.COMPLETED, "commit_sha": commit_sha}
+            return self._finish(task_id, active, now, commit_sha, message)
+
+    def _finish(self, task_id, active, now, commit_sha, message):
+        """Apply a completion while holding the tracker lock in the caller's transaction."""
+        if active == task_id:
+            self._stop(task_id, now)
+        self.db.execute("""
+            UPDATE tasks SET status = %s, completed_at = %s, commit_sha = %s, commit_message = %s
+            WHERE task_id = %s
+        """, (TaskStatus.COMPLETED, now, commit_sha, message, task_id))
+        return {"task_id": task_id, "status": TaskStatus.COMPLETED, "commit_sha": commit_sha}
 
     def repositories(self):
         return [row["identity"] for row in self.db.query("SELECT identity FROM repositories ORDER BY identity")]

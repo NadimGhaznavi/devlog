@@ -33,8 +33,9 @@ def test_release_script_from_bmforge_updates_package_metadata_without_releasing(
     assert "Likely next version" in help_result.stdout
 
 
-def test_three_lifecycle_entry_points_and_optional_server_installer():
-    for name in ("install.sh", "install-server.sh", "upgrade.sh", "uninstall.sh"):
+def test_three_lifecycle_entry_points_for_native_clients():
+    assert not (ROOT / "scripts/install-server.sh").exists()
+    for name in ("install.sh", "upgrade.sh", "uninstall.sh"):
         file = ROOT / "scripts" / name
         assert file.is_file()
         assert subprocess.run(["bash", "-n", str(file)], capture_output=True).returncode == 0

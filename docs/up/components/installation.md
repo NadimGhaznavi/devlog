@@ -1,6 +1,6 @@
 # UC-INSTALLATION · Install and retire an application
 
-[Project scenarios](../README.md) · [bmforge-installation](../../../.agents/skills/bmforge-installation/references/specification.md) `0.2.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-installation](../../../.agents/skills/bmforge-installation/references/specification.md) `0.5.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 DevLog uses this component for [UC-01](../UC-01.md).
 

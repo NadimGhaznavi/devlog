@@ -1,6 +1,6 @@
 # UC-HTTP · Request an application result
 
-[Project scenarios](../README.md) · [bmforge-http](../../../.agents/skills/bmforge-http/references/specification.md) `0.5.1` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-http](../../../.agents/skills/bmforge-http/references/specification.md) `0.6.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
 

@@ -25,17 +25,19 @@ on conflicting markers, vaults, existing logins or an unowned schema.
 Run previews before separately authorized changes. Previews contact providers.
 
 ```sh
-scripts/install.sh container-resources --check --dba-file "$dba"
-scripts/install.sh container-resources --dba-file "$dba"
-scripts/upgrade.sh container-resources --check
-scripts/upgrade.sh container-resources
+scripts/provision-container.sh --check --dba-file "$dba"
+scripts/provision-container.sh --dba-file "$dba"
+scripts/verify-container.sh
 ```
 
 Install provisions the credential first, then the owned database, DML grants
 and private `~/.local/share/bmcontainers/devlog/` tree. Repeat installs keep
 edited `conf/devlog.json`. Upgrade verifies resource identity and delivery.
-Use `scripts/provision.sh --check --dba-file "$dba"` only with existing
-credentials. For interrupted rotations inspect both logins and preview
+Verification needs no DBA file and does not inspect live grants or schema.
+The existing install, upgrade and uninstall commands with the
+`container-resources` profile delegate to provision, verify and deprovision.
+Both upgrade forms are read-only. The legacy `scripts/provision.sh`
+entry point also runs the new provisioning flow, including credentials. For interrupted rotations inspect both logins and preview
 `scripts/credentials.sh provision --check --key database --dba-file "$dba"`
 before reconciliation. Restart the workload separately after rotation.
 
@@ -78,10 +80,14 @@ FROM repositories GROUP BY new_identity HAVING COUNT(*) > 1;
 The operator selects the target database explicitly and applies the script
 only after review. DDL commits independently. Restore from backup on partial
 failure. The script preserves case-sensitive tags with a generated binary
-key. Initialization never converts existing columns. A native server also
-needs the actual absolute `DB_SOCKET` in `conf/database.env` before upgrade.
-Fresh native installs default to `/run/mysqld/mysqld.sock`. Native client
-installation still uses `scripts/install.sh -server HOST`.
+key. Initialization never converts existing columns.
+
+Native server support has ended. The client installer refuses to change an
+old server directory, even during uninstall. Keep its backup and original
+release tools until the K3s service and migrated records have been verified.
+Never use the old server uninstaller as a migration step. It drops local data.
+Install clients with `scripts/install.sh -server devlog.lab.osoyalce.com`.
+New installs use port 31701. Check existing client settings after cutover.
 
 ## Deploy to lab-islands
 
@@ -142,8 +148,10 @@ the workload.
 | Secret `devlog/devlog-database`, key `value` (`DB_PASSWORD_FILE`) | `/run/secrets/devlog-database/value` |
 | Optional non-secret configuration | `/opt/prod/devlog/conf/devlog.json` |
 
-Use the cluster DNS name for certificate verification. Never set `DB_SOCKET`
-or inline `DB_PASSWORD` in this workload. Run `python -m devlog.database --check`
+The server accepts only the declared cluster endpoint, username and schema.
+It rejects `DEVLOG_DATABASE_ENV`, `DB_SOCKET` and inline `DB_PASSWORD`.
+New connections reread the mounted Secret. Restart after rotation to
+replace any long-lived sessions. Run `python -m devlog.database --check`
 with the mounted inputs to verify collation and table access without DDL.
 A missing CA, wrong hostname, expired certificate or protocol below TLS 1.3
 must fail. Verify `CURRENT_USER()`, `Ssl_version`, `Ssl_cipher` and grants
@@ -160,8 +168,8 @@ switching back. Publishing and provisioning do not deploy workloads.
 back up data, unmount resources and inspect the complete preview first.
 
 ```sh
-scripts/uninstall.sh container-resources --check --dba-file "$dba"
-scripts/uninstall.sh container-resources --decommission --check --dba-file "$dba"
+scripts/deprovision-container.sh --check --dba-file "$dba"
+scripts/deprovision-container.sh --decommission --check --dba-file "$dba"
 ```
 
 Omitting `--check` applies the selected operation. Ordinary removal retains

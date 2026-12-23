@@ -40,12 +40,17 @@ def test_status_dispatch_rejects_repository_then_answers_global_query():
         }
 
 
-def test_cancel_dispatch_rejects_invalid_payloads_then_cancels():
+@pytest.mark.parametrize("method", [Method.CLOSE, Method.CANCEL])
+def test_finish_dispatch_rejects_invalid_payloads(method):
     calls = []
 
     class Tasks:
         def cancel(self, repository):
-            calls.append(repository)
+            calls.append((Method.CANCEL, repository))
+            return {"task_id": 42}
+
+        def close(self, repository):
+            calls.append((Method.CLOSE, repository))
             return {"task_id": 42}
 
     @contextmanager
@@ -59,10 +64,10 @@ def test_cancel_dispatch_rejects_invalid_payloads_then_cancels():
                         {"repository": "bad\nrepo"}, {"repository": "a" * 513},
                         {"repository": repository, "task_id": 42}):
             with pytest.raises(TrackingError, match="invalid_request"):
-                client.call(Method.CANCEL, payload)
+                client.call(method, payload)
         assert calls == []
-        assert client.call(Method.CANCEL, {"repository": repository}) == {"task_id": 42}
-        assert calls == [repository]
+        assert client.call(method, {"repository": repository}) == {"task_id": 42}
+        assert calls == [(method, repository)]
 
 
 @pytest.mark.parametrize("frames", [

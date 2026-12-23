@@ -7,9 +7,8 @@ class DDevLog:
     SERVICE_USER: Final[str] = "devlog"
     BASE_DIR: Final[str] = "/opt/prod/devlog"
     CONFIG_FILE: Final[str] = "/opt/prod/devlog/conf/devlog.json"
-    DATABASE_ENV: Final[str] = "/opt/prod/devlog/conf/database.env"
-    DATABASE_KEYS: Final = ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD",
-                            "DB_PASSWORD_FILE", "DB_SOCKET", "DB_SSL_CA")
+    DATABASE_HOST: Final[str] = "db.lab.osoyalce.com"
+    DATABASE_PORT: Final[int] = 3306
     CMDB_TYPE: Final[str] = "application"
     CMDB_SUBTYPE: Final[str] = "time-tracker"
     CMDB_SUPPLIER: Final[str] = "Nadim-Daniel"

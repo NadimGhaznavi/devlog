@@ -1,4 +1,4 @@
-"""Explicit, idempotent schema initialization; never performed by the server."""
+"""Export schema SQL for the administrator or check the deployed schema."""
 
 import argparse
 from pathlib import Path
@@ -14,7 +14,7 @@ def main(argv=None):
     localizer = Localizer(Path(__file__).parent / "locales")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config")
-    modes = parser.add_mutually_exclusive_group()
+    modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--print-schema", action="store_true", help=localizer.text(DText.SCHEMA_PRINT))
     modes.add_argument("--check", action="store_true", help=localizer.text(DText.SCHEMA_CHECK))
     args = parser.parse_args(argv)
@@ -24,12 +24,9 @@ def main(argv=None):
     settings = Configuration(args.config)
     with DbMgr(**settings.database()) as manager:
         tasks = TaskDb(manager)
-        if args.check:
-            tasks.check_collation()
-            tasks.health()
-        else:
-            tasks.initialize()
-    print(localizer.text(DText.SCHEMA_VERIFIED if args.check else DText.SCHEMA_INITIALIZED))
+        tasks.check_collation()
+        tasks.health()
+    print(localizer.text(DText.SCHEMA_VERIFIED))
 
 
 if __name__ == "__main__":

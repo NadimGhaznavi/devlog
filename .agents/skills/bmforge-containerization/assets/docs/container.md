@@ -25,18 +25,22 @@ with the original publication evidence. Report failures without secrets.
 
 ## Resource troubleshooting
 
-Run `scripts/install.sh --check` or `scripts/uninstall.sh --check` as the
-resource owner. For a database, supply `--dba-file` with the private MariaDB
-client options file. Verify the `ssl-ca` path, TLS 1.3 and certificate
-identity for the cluster DNS name. Check that `account_hosts` in both
-manifests matches the approved sources visible to MariaDB. Verify each
-TLS-required login and its grants. Inspect the ownership markers,
-mounts and effective permissions before retrying. Preserve credentials
-outside the resource tree. Uninstall permanently destroys the entire owned
-database and resource directory. Quiesce the application separately first.
+Run `scripts/verify-container.sh` as the resource owner without a DBA file.
+Check the ownership marker, configuration and data paths and credential
+delivery. Investigate failures before provisioning. This check preserves
+local settings and does not inspect live schemas, logins or grants.
+If `config` and `database` are both `null` in `container.json`, expect
+only credential delivery. An empty config object selects storage.
+Use `scripts/credentials.sh verify` to check delivery. The orchestrator
+rolls out the image independently.
 
-Plain uninstall preserves credentials. Verify the original manifest and
-preview `scripts/uninstall.sh --decommission --check` before permanent
-retirement. The same command without `--check` requires project-name
-confirmation and revokes owned credentials last. Keep external issuers,
-the operator login and shared infrastructure outside this operation.
+For a database, supply `--dba-file` with the private MariaDB client
+options file for provisioning and removal, including `--check`. Verify the CA, TLS 1.3, host
+identity, matching account sources and ownership markers.
+
+Stop writers and unmount separately. Review the removal plan with
+`scripts/deprovision-container.sh --check`. Ordinary deprovision
+preserves credentials. Preview permanent retirement with
+`scripts/deprovision-container.sh --decommission --check`. Without
+`--check` this requires project-name confirmation and revokes owned
+credentials last. Keep external issuers and shared infrastructure intact.

@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+Codex now tracks project work through DevLog, and `dl close` keeps tracked time without a Git commit.
+DevLog servers use the K3s database Secret and verified TLS, and operators
+can verify container resources without DBA access.
+
+### Added
+
+- Pin `bmforge-dl` 0.2.0 so Codex starts or resumes tracking automatically
+  for project tasks, including discussions and read-only reviews.
+- Close a running or paused task in the current repository without changing
+  Git files or history. Reports retain all active intervals and exclude pauses.
+
+### Fixed
+
+- Restore published changelog entries so Gardenia changes appear only in this release.
+
+### Removed
+
+- Retire the native server installer and systemd unit. Client commands refuse
+  legacy server directories so upgrades and removal cannot erase local data.
+- Remove the implicit schema creation command. The workload can check the
+  schema or export SQL for a database administrator.
+
+### Changed
+
+- Point new native clients at K3s NodePort 31701 and preserve existing endpoints on upgrade.
+- Read the mounted password on every MariaDB connection and reconnect.
+  Reject inline passwords, local sockets and overrides of the cluster identity.
+- Verify the 0.37.0 bundles and manager at `d5ed3f4ec2b8` and refresh
+  their source revisions. Their contents match the existing pins.
+- Adopt the release checkpoint and check both native and container scripts.
+- Update all five container helpers and preserve the container resource commands.
+- Switch the documentation site to bmtheme and include BMUml 1.2.0 in
+  the Python package and container dependencies.
+- Refresh the skill bundles and manager through `99086800eb67`, including
+  the new container lifecycle templates and shared Unified Process references.
+- Refresh five component version references and document compatibility gaps
+  in the [skill review](docs/up/bmforge-review.md).
+
 ## [2.0.0] - 2026-12-19 @ 08:55
 
 ### Summary

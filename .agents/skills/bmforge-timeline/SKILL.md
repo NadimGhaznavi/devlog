@@ -5,6 +5,9 @@ description: Implement editable timeline objects in a BMForge HTTP UI using vis-
 
 # Timeline editing
 
+Apply [our Unified Process](references/usdp.md).
+Walk the [stale edit scenario](references/usdp/design.md) before deciding which state to display after a rejected save.
+
 Read `references/specification.md` and `references/engineering-contract.md` before implementation. Require the project-local `bmforge-http` skill and follow its transport, JSON-write, health and dark GUI contracts. Install HTTP explicitly alongside this skill if it is absent; never create a second server.
 
 - Use **vis-timeline 8.5.6**, its standalone UMD JavaScript bundle and matching CSS at the exact URLs in the specification. The bundle supplies `vis.Timeline`, `vis.DataSet` and its supporting dependencies. Do not add another timeline library, Python wrapper, frontend framework or build tool.

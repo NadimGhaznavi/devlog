@@ -5,10 +5,12 @@ import ssl
 from unittest.mock import Mock
 
 import pymysql
+from pymysql.constants import CR
 import pytest
 
 from devlog import database
-from devlog.constants.DDevLog import DDevLog
+from devlog.activity.Application import Application
+from devlog.entity.ServiceUnavailable import ServiceUnavailable
 from devlog.interface.Configuration import Configuration
 from devlog.interface.DbMgr import DbMgr
 from devlog.interface.TaskDb import SCHEMA
@@ -16,9 +18,8 @@ from devlog.interface.TaskDb import SCHEMA
 
 @pytest.fixture
 def cluster(tmp_path, monkeypatch):
-    for key in DDevLog.DATABASE_KEYS:
+    for key in ("DB_PORT", "DB_PASSWORD", "DB_SOCKET", "DEVLOG_DATABASE_ENV"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("DEVLOG_DATABASE_ENV", str(tmp_path / "unused.env"))
     secret = tmp_path / "value"
     secret.write_text(secrets.token_hex(32) + "\n")
     for key, value in dict(DB_HOST="db.lab.osoyalce.com", DB_NAME="devlog", DB_USER="devlog",
@@ -49,6 +50,8 @@ def test_cluster_file_and_tls_context(cluster, monkeypatch):
 
 
 @pytest.mark.parametrize("key,value", [
+    ("DB_HOST", "localhost"), ("DB_PORT", "3307"), ("DB_USER", "root"), ("DB_NAME", "other"),
+    ("DEVLOG_DATABASE_ENV", "/etc/database.env"), ("DB_PASSWORD_FILE", None),
     ("DB_SSL_CA", None), ("DB_SSL_CA", "ca.pem"), ("DB_SSL_CA", ""),
     ("DB_SOCKET", "/run/mysql.sock"), ("DB_PASSWORD", "ambiguous"),
     ("DB_PASSWORD_FILE", "relative"), ("DB_PASSWORD_FILE", "/no-such-devlog-secret"),
@@ -62,23 +65,39 @@ def test_no_ambiguous_transport_or_password(cluster, monkeypatch, key, value):
         Configuration().database()
 
 
-def test_socket_is_only_for_explicit_local_transport(cluster, monkeypatch):
-    monkeypatch.delenv("DB_SSL_CA")
-    for path in ("", "relative", "/run/mysql.sock"):
-        monkeypatch.setenv("DB_SOCKET", path)
-        with pytest.raises(ValueError):
-            Configuration().database()
-    monkeypatch.setenv("DB_HOST", "localhost")
-    options = Configuration().database()
-    assert options["unix_socket"] == "/run/mysql.sock" and options["ssl_ca"] is None
+def test_rotated_mount_used_on_open_and_reconnect(cluster, monkeypatch):
+    connect = Mock()
+    monkeypatch.setattr("devlog.interface.TaskStore.DbMgr", connect)
+    app = Application(Configuration())
+    with app.tasks() as tasks:
+        original = connect.call_args.kwargs["password"]
+        replacement = cluster.with_name("replacement")
+        replacement.write_text(secrets.token_hex(32))
+        replacement.replace(cluster)
+        tasks.db.health.side_effect = pymysql.OperationalError(CR.CR_SERVER_LOST, "lost")
+        app.store.ensure_connected(tasks)
+        assert connect.call_args.kwargs["password"] != original
+        assert connect.call_args.kwargs["password"] == cluster.read_text()
+    cluster.unlink()
+    with pytest.raises(ServiceUnavailable):
+        with app.tasks():
+            pytest.fail("missing Secret")
+    assert connect.call_count == 2
 
 
-@pytest.mark.parametrize("content", [b"", b"private-line\nsecond-line", b"\xff"])
+@pytest.mark.parametrize("content", [b"", b" ", b"CHANGE_ME", b"bad\0value", b"private-line\nsecond-line", b"\xff"])
 def test_bad_secret_is_rejected_without_disclosure(cluster, content):
     cluster.write_bytes(content)
     with pytest.raises(ValueError) as error:
         Configuration().database()
     assert "private-line" not in str(error.value)
+
+
+def test_schema_command_requires_explicit_read_only_mode(monkeypatch):
+    monkeypatch.setattr(database, "DbMgr", lambda **kwargs: pytest.fail("unexpected connection"))
+    with pytest.raises(SystemExit) as error:
+        database.main([])
+    assert error.value.code == 2
 
 
 def test_schema_output_needs_no_credentials(capsys, monkeypatch):
