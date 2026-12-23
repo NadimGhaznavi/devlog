@@ -33,8 +33,9 @@
       <dl class="task-metadata">
         <dt>{{ t(text.STATUS) }}</dt><dd>{{ t(text['STATUS_' ~ task.status.upper()]) }}</dd>
         <dt>{{ t(text.ORIGINAL_STARTED_AT if task.status == 'completed' else text.STARTED_AT) }}</dt><dd><time>{{ task.started_at }}</time></dd>
-        {% if task.completed_at %}<dt>{{ t(text.COMMIT_RECORDED_AT) }}</dt><dd><time>{{ task.completed_at }}</time></dd>{% endif %}
-        {% if task.commit_sha %}<dt>{{ t(text.COMMIT) }}</dt><dd><code>{{ task.commit_sha }}</code><p class="commit-message">{{ task.commit_message }}</p></dd>{% endif %}
+        {% if task.completed_at %}<dt>{{ t(text.COMMIT_RECORDED_AT if task.commit_sha else text.COMPLETED_AT) }}</dt><dd><time>{{ task.completed_at }}</time></dd>{% endif %}
+        {% if task.commit_sha %}<dt>{{ t(text.COMMIT) }}</dt><dd><code>{{ task.commit_sha }}</code><p class="commit-message">{{ task.commit_message }}</p></dd>
+        {% elif task.commit_message %}<dt>{{ t(text.TASK_DESCRIPTION) }}</dt><dd class="commit-message">{{ task.commit_message }}</dd>{% endif %}
       </dl>
       <h3>{{ t(text.TIMELINE) }}</h3>
       {% if task.editor is defined and task.editor %}
@@ -153,7 +154,7 @@
   'elapsed': t(text.ELAPSED_TIME, elapsed='{elapsed}'),
   'clean': t(text.TIMING_CLEAN), 'invalidLocalTime': t(text.TIMING_LOCAL_INVALID),
   'lastUpdated': t(text.LAST_UPDATED, timestamp='{timestamp}'),
-  'commitRecorded': t(text.COMMIT_RECORDED_AT),
+  'commitRecorded': t(text.COMMIT_RECORDED_AT if task.commit_sha else text.COMPLETED_AT),
   'saved': t(text.TIMING_SAVED), 'dirty': t(text.TIMING_DIRTY), 'saving': t(text.TIMING_SAVING),
   'unconfirmed': t(text.TIMING_UNCONFIRMED), 'loadError': t(text.TIMING_LOAD_ERROR),
   'badTiming': t(text.BAD_TIMING), 'refreshed': t(text.TIMING_REFRESHED),

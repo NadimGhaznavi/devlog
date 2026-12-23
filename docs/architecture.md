@@ -45,9 +45,12 @@ interval globally and one unfinished task per repository. Database transactions
 roll back all changes if switching repositories fails. Every worker owns its
 database connection; there is no shared connection or ORM.
 
-`dl close` selects the repository's unfinished task under the tracker lock.
-It uses the same completion transaction as a commit with both commit fields
-left null. Only the selected task's open interval ends. Closing a paused
+`dl close "description"` sends the repository and a required `description`.
+The client and service validate nonblank text against the same 16,384-byte
+UTF-8 limit as commit messages. The service selects the unfinished task
+under the tracker lock. The completion transaction stores the description
+in `commit_message` and leaves `commit_sha` null. Older rows with both
+fields null still display the task status in reports. Only the selected task's open interval ends. Closing a paused
 task leaves its intervals and any other running task unchanged.
 
 `dl cancel` resolves the current repository locally and asks `TaskDb` to remove

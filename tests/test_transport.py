@@ -49,8 +49,8 @@ def test_finish_dispatch_rejects_invalid_payloads(method):
             calls.append((Method.CANCEL, repository))
             return {"task_id": 42}
 
-        def close(self, repository):
-            calls.append((Method.CLOSE, repository))
+        def close(self, repository, description):
+            calls.append((Method.CLOSE, repository, description))
             return {"task_id": 42}
 
     @contextmanager
@@ -65,9 +65,20 @@ def test_finish_dispatch_rejects_invalid_payloads(method):
                         {"repository": repository, "task_id": 42}):
             with pytest.raises(TrackingError, match="invalid_request"):
                 client.call(method, payload)
+        payload = {"repository": repository}
+        if method == Method.CLOSE:
+            invalid = [{}, {"description": "Valid", "task_id": 42}]
+            invalid.extend({"description": value} for value in (None, 1, "", "  ", "é" * 8192 + "x"))
+            valid = {"description": "é" * 8192}
+        else:
+            invalid = [{"description": "Unexpected"}]
+            valid = {}
+        for extra in invalid:
+            with pytest.raises(TrackingError, match="invalid_request"):
+                client.call(method, {**payload, **extra})
         assert calls == []
-        assert client.call(method, {"repository": repository}) == {"task_id": 42}
-        assert calls == [(method, repository)]
+        assert client.call(method, {**payload, **valid}) == {"task_id": 42}
+        assert calls == [(method, repository, *valid.values())]
 
 
 @pytest.mark.parametrize("frames", [

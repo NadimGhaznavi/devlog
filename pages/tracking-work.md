@@ -14,7 +14,7 @@ project from its `origin` remote.
 dl status                    # show running and paused tasks from any directory
 dl start                     # start or resume this repository's task
 dl pause                     # pause it
-dl close                     # finish it and keep tracked time without a commit
+dl close "Verified the rollout"  # keep the description and time without a commit
 dl cancel                    # delete its running or paused task and tracked time
 dl commit "Describe changes" # commit, complete the task and push
 dl merge topic "Merge topic" # complete the task with a local merge commit instead
@@ -29,7 +29,11 @@ Use `dl close` for work that needs no commit or merge. It completes the
 current repository's running or paused task. All active time stays in
 reports. Closing a paused task leaves any other running timer alone.
 Your staged changes, working files and Git history stay unchanged.
-Both the client and server must support `close`.
+Supply a nonblank description of up to 16,384 UTF-8 bytes. Quote it as one
+argument. The daily report, project history and task details show the text.
+Omitting the description or sending invalid text leaves the task unchanged.
+Upgrade both client and server to 2.1.2 or later before using this command.
+Tasks closed by older versions retain their original times and status.
 
 Use `dl cancel` to discard this repository's unfinished task, whether running
 or paused, and remove all its tracked time from reports. It preserves completed

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+DevLog now records what you worked on when you finish a task without a Git
+commit. The description appears in daily reports, project history and task details.
+
+### Changed
+
+- Run `dl close "Describe the result"` with a nonblank description of up to
+  16,384 UTF-8 bytes. Update both client and server before using this command.
+  Invalid requests leave the timer and tracked time unchanged.
+- Show the completion time for tasks closed without a commit, including
+  older tasks that have no description.
+
 ## [2.1.1] - 2026-12-23 @ 04:31
 
 ### Summary

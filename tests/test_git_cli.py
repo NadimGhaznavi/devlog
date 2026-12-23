@@ -77,6 +77,21 @@ def test_cli_pause_over_zmq(tmp_path, monkeypatch, capsys, paused_at, zone, expe
     assert captured.err == ""
 
 
+DESCRIPTION = "Verified café timing ✓"
+
+
+def finish_args(command):
+    return [command, DESCRIPTION] if command == "close" else [command]
+
+
+@pytest.mark.parametrize("arguments", [[], [""], [" \t "], ["é" * 8193]])
+def test_invalid_close_stops_before_repository_or_network(monkeypatch, arguments):
+    monkeypatch.setattr(cli, "LocalRepository", lambda: pytest.fail("unexpected repository access"))
+    with pytest.raises(SystemExit) as error:
+        cli.main(["close", *arguments])
+    assert error.value.code == 2
+
+
 @pytest.mark.parametrize("command", ["pause", "close", "cancel"])
 def test_cli_without_task_keeps_error(monkeypatch, capsys, command):
     repository = SimpleNamespace(identity="github.com/example/mycount", name="mycount")
@@ -89,7 +104,7 @@ def test_cli_without_task_keeps_error(monkeypatch, capsys, command):
         }}
 
     with ZMQServer("tcp://127.0.0.1:*", handler) as server:
-        assert cli.main(["--server", server.endpoint, command]) == 1
+        assert cli.main(["--server", server.endpoint, *finish_args(command)]) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == "This repository has no unfinished task. Run dl start first.\n"
@@ -117,13 +132,13 @@ def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, 
     )}
     remote_head = git(remote, "rev-parse", "main").stdout
 
-    result = dl(nested, service, command)
+    result = dl(nested, service, *finish_args(command))
     assert result.returncode == 0, result.stderr
     if command == "close":
         assert result.stdout == f"Closed task {task_id} in example/project and kept its tracked time.\n"
         task = tasks.task_detail(task_id)
         assert task["status"] == "completed"
-        assert task["commit_sha"] is task["commit_message"] is None
+        assert task["commit_sha"] is None and task["commit_message"] == DESCRIPTION
         assert len(task["intervals"]) == 1 and task["intervals"][0]["ended_at"] is not None
     else:
         assert result.stdout == f"Canceled task {task_id} in example/project and deleted its tracked time.\n"
@@ -136,7 +151,7 @@ def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, 
     assert git(remote, "rev-parse", "main").stdout == remote_head
     assert (root / "initial").read_text() == "edited\n"
     assert (nested / "untracked").read_text() == "keep me\n"
-    retry = dl(nested, service, command)
+    retry = dl(nested, service, *finish_args(command))
     assert retry.returncode == 1
     assert "no unfinished task" in retry.stderr
 
@@ -144,7 +159,7 @@ def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, 
 @pytest.mark.parametrize("command", ["close", "cancel"])
 def test_cli_finish_requires_repository(tmp_path, monkeypatch, capsys, command):
     monkeypatch.chdir(tmp_path)
-    assert cli.main([command]) == 1
+    assert cli.main(finish_args(command)) == 1
     assert capsys.readouterr().err == "Run dl inside a Git repository.\n"
 
 

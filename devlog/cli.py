@@ -14,6 +14,7 @@ from devlog.constants.DDevLog import DDevLog
 from devlog.constants.DRelease import DRelease
 from devlog.constants.DText import DText
 from devlog.constants.DTracking import DTracking, Method
+from devlog.entity.TaskMessage import valid_task_message
 from devlog.entity.TrackingError import TrackingError
 from devlog.interface.Configuration import Configuration
 from devlog.interface.Localizer import Localizer
@@ -38,7 +39,8 @@ def main(argv=None):
     commands.add_parser(Method.STATUS, help=t(DText.STATUS_HELP))
     commands.add_parser("start", help=t(DText.START_HELP))
     commands.add_parser("pause", help=t(DText.PAUSE_HELP))
-    commands.add_parser(Method.CLOSE, help=t(DText.CLOSE_HELP), description=t(DText.CLOSE_HELP))
+    close = commands.add_parser(Method.CLOSE, help=t(DText.CLOSE_HELP), description=t(DText.CLOSE_HELP))
+    close.add_argument(DTracking.DESCRIPTION, help=t(DText.DESCRIPTION_HELP))
     commands.add_parser(Method.CANCEL, help=t(DText.CANCEL_HELP))
     commit = commands.add_parser("commit", help=t(DText.COMMIT_HELP))
     commit.add_argument("message", nargs="?", help=t(DText.MESSAGE_HELP))
@@ -53,6 +55,8 @@ def main(argv=None):
     sync = release_commands.add_parser("sync", help=t(DText.RELEASE_SYNC_HELP))
     sync.add_argument("--dry-run", action="store_true", help=t(DText.RELEASE_DRY_RUN_HELP))
     args = parser.parse_args(argv)
+    if args.command == Method.CLOSE and not valid_task_message(args.description):
+        close.error(t(DText.INVALID_DESCRIPTION))
     if args.command == "commit" and bool(args.message) == bool(args.record):
         parser.error(t(DText.COMMIT_ARGUMENTS))
     try:
@@ -120,7 +124,10 @@ def main(argv=None):
                 if output:
                     print(output, end="" if output.endswith("\n") else "\n")
         else:
-            result = client.call(Method(args.command), {DTracking.REPOSITORY: repository})
+            payload = {DTracking.REPOSITORY: repository}
+            if args.command == Method.CLOSE:
+                payload[DTracking.DESCRIPTION] = args.description
+            result = client.call(Method(args.command), payload)
             key = {Method.START: DText.STARTED, Method.PAUSE: DText.PAUSED,
                    Method.CLOSE: DText.CLOSED, Method.CANCEL: DText.CANCELED}[args.command]
             values = dict(repository=local.repository.name, task_id=result[DTracking.TASK_ID])
