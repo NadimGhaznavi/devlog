@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-23 @ 04:31
+
 ### Summary
 
 The updated BMForge guidance covers release preparation and task closure.
