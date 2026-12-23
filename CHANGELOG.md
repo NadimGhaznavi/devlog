@@ -9,8 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-DevLog servers use the K3s database Secret and verified TLS for every new connection.
-Operators can verify container resources without DBA access.
+Codex now tracks project work through DevLog, and `dl close` keeps tracked time without a Git commit.
+DevLog servers use the K3s database Secret and verified TLS, and operators
+can verify container resources without DBA access.
+
+### Added
+
+- Pin `bmforge-dl` 0.2.0 so Codex starts or resumes tracking automatically
+  for project tasks, including discussions and read-only reviews.
+- Close a running or paused task in the current repository without changing
+  Git files or history. Reports retain all active intervals and exclude pauses.
 
 ### Removed
 

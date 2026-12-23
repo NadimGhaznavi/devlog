@@ -8,7 +8,7 @@ The container uses verified TLS 1.3 to the cluster DNS endpoint. The
 [container scenario](up/UC-01.md) covers ownership, delivery and checks.
 
 ```text
-dl (local checkout) -- start/pause/cancel/commit metadata --> ZMQ worker
+dl (local checkout) -- start/pause/close/cancel/commit metadata --> ZMQ worker
                                                      |
                                                activity/Tracking
                                                      |
@@ -44,6 +44,11 @@ database row serializes mutations. Unique generated columns enforce one open
 interval globally and one unfinished task per repository. Database transactions
 roll back all changes if switching repositories fails. Every worker owns its
 database connection; there is no shared connection or ORM.
+
+`dl close` selects the repository's unfinished task under the tracker lock.
+It uses the same completion transaction as a commit with both commit fields
+left null. Only the selected task's open interval ends. Closing a paused
+task leaves its intervals and any other running task unchanged.
 
 `dl cancel` resolves the current repository locally and asks `TaskDb` to remove
 its unfinished task and intervals in one transaction under the same singleton

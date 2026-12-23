@@ -9,6 +9,10 @@ For the server image and cluster database, see the
 The server runs only on K3s. Native clients use ZMQ. For older servers, review the
 [migration instructions](docs/container.md#existing-devlog-data).
 
+Run `dl close` inside a repository to complete its running or paused task and
+keep the tracked time without a commit or merge. Both client and server need
+support for `close`.
+
 Run `dl cancel` inside a repository to delete its running or paused task and all
 of that task's tracked time. Completed tasks are retained. Git commits and
 working files are unchanged. If another repository's task is running, it keeps

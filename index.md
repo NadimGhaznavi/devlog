@@ -31,7 +31,7 @@ This is another fine project from the [Bear and Moose](https://www.osoyalce.com)
 - [Installation]({{ site.baseurl }}{% link pages/installation.md %}): install,
   configure, upgrade and remove the client or server.
 - [Tracking work]({{ site.baseurl }}{% link pages/tracking-work.md %}): start and
-  pause tasks, complete work with a commit, and record releases.
+  pause tasks, finish work with or without a commit, and record releases.
 - [Reports]({{ site.baseurl }}{% link pages/reports.md %}): review daily hours and
   project history, and correct completed work intervals.
 - [Changelog]({{ site.baseurl }}{% link CHANGELOG.md %}): release history and

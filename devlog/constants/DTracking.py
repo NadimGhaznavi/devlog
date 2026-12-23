@@ -12,6 +12,7 @@ class Method(StrEnum):
     STATUS = "status"
     START = "start"
     PAUSE = "pause"
+    CLOSE = "close"
     CANCEL = "cancel"
     COMMIT = "commit"
     RELEASE = "release"

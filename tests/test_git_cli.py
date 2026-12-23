@@ -77,7 +77,7 @@ def test_cli_pause_over_zmq(tmp_path, monkeypatch, capsys, paused_at, zone, expe
     assert captured.err == ""
 
 
-@pytest.mark.parametrize("command", ["pause", "cancel"])
+@pytest.mark.parametrize("command", ["pause", "close", "cancel"])
 def test_cli_without_task_keeps_error(monkeypatch, capsys, command):
     repository = SimpleNamespace(identity="github.com/example/mycount", name="mycount")
     monkeypatch.setattr(cli, "LocalRepository", lambda: SimpleNamespace(repository=repository))
@@ -97,7 +97,8 @@ def test_cli_without_task_keeps_error(monkeypatch, capsys, command):
 
 @pytest.mark.database
 @pytest.mark.parametrize("state", ["running", "paused", "other_running"])
-def test_real_cli_cancel_from_nested_directory(service, checkout, tasks, state):
+@pytest.mark.parametrize("command", ["close", "cancel"])
+def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, command):
     root, remote = checkout
     nested = root / "nested"
     nested.mkdir()
@@ -116,11 +117,18 @@ def test_real_cli_cancel_from_nested_directory(service, checkout, tasks, state):
     )}
     remote_head = git(remote, "rev-parse", "main").stdout
 
-    result = dl(nested, service, "cancel")
+    result = dl(nested, service, command)
     assert result.returncode == 0, result.stderr
-    assert result.stdout == f"Canceled task {task_id} in example/project and deleted its tracked time.\n"
-    assert tasks.db.query("SELECT * FROM tasks WHERE task_id = %s", (task_id,)) == []
-    assert tasks.db.query("SELECT * FROM intervals WHERE task_id = %s", (task_id,)) == []
+    if command == "close":
+        assert result.stdout == f"Closed task {task_id} in example/project and kept its tracked time.\n"
+        task = tasks.task_detail(task_id)
+        assert task["status"] == "completed"
+        assert task["commit_sha"] is task["commit_message"] is None
+        assert len(task["intervals"]) == 1 and task["intervals"][0]["ended_at"] is not None
+    else:
+        assert result.stdout == f"Canceled task {task_id} in example/project and deleted its tracked time.\n"
+        assert tasks.db.query("SELECT * FROM tasks WHERE task_id = %s", (task_id,)) == []
+        assert tasks.db.query("SELECT * FROM intervals WHERE task_id = %s", (task_id,)) == []
     status = tasks.status()
     assert status["paused_tasks"] == []
     assert status["repository"] == ("github.com/example/other" if state == "other_running" else None)
@@ -128,14 +136,15 @@ def test_real_cli_cancel_from_nested_directory(service, checkout, tasks, state):
     assert git(remote, "rev-parse", "main").stdout == remote_head
     assert (root / "initial").read_text() == "edited\n"
     assert (nested / "untracked").read_text() == "keep me\n"
-    retry = dl(nested, service, "cancel")
+    retry = dl(nested, service, command)
     assert retry.returncode == 1
     assert "no unfinished task" in retry.stderr
 
 
-def test_cli_cancel_requires_repository(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("command", ["close", "cancel"])
+def test_cli_finish_requires_repository(tmp_path, monkeypatch, capsys, command):
     monkeypatch.chdir(tmp_path)
-    assert cli.main(["cancel"]) == 1
+    assert cli.main([command]) == 1
     assert capsys.readouterr().err == "Run dl inside a Git repository.\n"
 
 

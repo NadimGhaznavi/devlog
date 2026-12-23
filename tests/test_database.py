@@ -111,6 +111,61 @@ def test_switch_failure_rolls_back_previous_pause(tasks, monkeypatch):
 
 
 @pytest.mark.parametrize("state", ["running", "paused", "other_running"])
+def test_close_preserves_only_active_time_without_a_commit(tasks, state):
+    def t(hour):
+        return datetime(2026, 10, 24, hour)
+
+    task_id = tasks.start(A, now=t(8))["task_id"]
+    tasks.pause(A, now=t(9))
+    tasks.start(A, now=t(10))
+    if state == "paused":
+        tasks.pause(A, now=t(11))
+    elif state == "other_running":
+        other_id = tasks.start(B, now=t(11))["task_id"]
+        other = tasks.task_detail(other_id)
+
+    assert tasks.close(A, now=t(12)) == {"task_id": task_id, "status": "completed", "commit_sha": None}
+    task = tasks.task_detail(task_id)
+    assert task["completed_at"] == t(12)
+    assert task["commit_sha"] is task["commit_message"] is None
+    end = t(12) if state == "running" else t(11)
+    assert [(i["started_at"], i["ended_at"]) for i in task["intervals"]] == [(t(8), t(9)), (t(10), end)]
+    report = Report(tasks, ZoneInfo("UTC")).read(
+        repository=A, start="2026-10-24", end="2026-10-24", now=t(13).replace(tzinfo=timezone.utc))
+    assert report["total_hours"] == (3 if state == "running" else 2)
+    status = tasks.status(now=t(13))
+    assert not status["paused_tasks"]
+    if state == "other_running":
+        assert status["task_id"] == other_id and tasks.task_detail(other_id) == other
+    else:
+        assert status["task_id"] is None
+    with pytest.raises(TrackingError, match="no_task"):
+        tasks.close(A, now=t(13))
+    with pytest.raises(TrackingError, match="task_conflict"):
+        tasks.complete(A, task_id, "c" * 40, "stale preflight", now=t(13))
+    assert tasks.start(A, now=t(14))["task_id"] != task_id
+    tasks.close(A, now=t(15))
+    assert tasks.task_detail(task_id) == task
+
+
+def test_close_rolls_back_stop_if_completion_fails(tasks, monkeypatch):
+    task_id = tasks.start(A)["task_id"]
+    before = tasks.task_detail(task_id)
+    execute = tasks.db.execute
+
+    def fail_completion(sql, params=()):
+        if "completed_at =" in sql:
+            raise RuntimeError("injected completion failure")
+        return execute(sql, params)
+
+    monkeypatch.setattr(tasks.db, "execute", fail_completion)
+    with pytest.raises(RuntimeError, match="injected completion failure"):
+        tasks.close(A)
+    assert tasks.status()["task_id"] == task_id
+    assert tasks.task_detail(task_id) == before
+
+
+@pytest.mark.parametrize("state", ["running", "paused", "other_running"])
 def test_cancel_deletes_only_unfinished_task_and_all_its_intervals(tasks, state):
     t = lambda hour: datetime(2026, 10, 24, hour)
     completed_id = tasks.start(A, now=t(8))["task_id"]
