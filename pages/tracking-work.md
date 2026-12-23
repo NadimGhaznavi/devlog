@@ -1,8 +1,6 @@
 ---
 title: "Tracking work"
 layout: single
-classes: wide
-author_profile: true
 lang: en
 locale: en-US
 language_name: English
@@ -16,6 +14,7 @@ project from its `origin` remote.
 dl status                    # show running and paused tasks from any directory
 dl start                     # start or resume this repository's task
 dl pause                     # pause it
+dl close                     # finish it and keep tracked time without a commit
 dl cancel                    # delete its running or paused task and tracked time
 dl commit "Describe changes" # commit, complete the task and push
 dl merge topic "Merge topic" # complete the task with a local merge commit instead
@@ -25,6 +24,12 @@ Only one task runs at a time. Switching repositories with `dl start` pauses the
 previous task. Returning to a paused repository resumes its unfinished task;
 paused time is excluded from reports. After completing a task, `dl start` creates a new
 task for that repository.
+
+Use `dl close` for work that needs no commit or merge. It completes the
+current repository's running or paused task. All active time stays in
+reports. Closing a paused task leaves any other running timer alone.
+Your staged changes, working files and Git history stay unchanged.
+Both the client and server must support `close`.
 
 Use `dl cancel` to discard this repository's unfinished task, whether running
 or paused, and remove all its tracked time from reports. It preserves completed

@@ -1,6 +1,6 @@
 # UC-UP-DOCS · Review a change against its purpose
 
-[Project scenarios](../README.md) · [bmforge-up-docs](../../../.agents/skills/bmforge-up-docs/references/specification.md) `0.1.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-up-docs](../../../.agents/skills/bmforge-up-docs/references/specification.md) `0.7.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
 

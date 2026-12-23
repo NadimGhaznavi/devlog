@@ -87,16 +87,19 @@ def service(tmp_path, db_options):
     config.write_text(json.dumps(dict(http=dict(interface="127.0.0.1", port=http),
                                      zmq=dict(interface="127.0.0.1", port=zmq),
                                      client=dict(timeout_ms=1000), timezone="America/Toronto")))
-    environment = {**os.environ, "DEVLOG_CONFIG": str(config), "DB_HOST": "localhost", "DB_PORT": "3306",
-                   "DB_NAME": db_options["database"], "DB_USER": db_options["user"],
-                   "DB_PASSWORD": db_options["password"], "DB_SOCKET": db_options["unix_socket"],
-                   "PYTHONPATH": str(ROOT)}
+    # Inject the disposable socket only in the test process. Production has no socket mode.
+    options = tmp_path / "test-db.json"
+    options.touch(mode=0o600)
+    options.write_text(json.dumps(db_options))
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith(("DB_", "DEVLOG_TEST_DB_", "DEVLOG_DATABASE_ENV"))}
+    environment.update(DEVLOG_CONFIG=str(config), PYTHONPATH=str(ROOT))
     logfile = tmp_path / "server.log"
     processes = []
 
     def start():
         with logfile.open("a") as stream:
-            process = subprocess.Popen([sys.executable, "-m", "devlog.server.main", "--config", str(config)],
+            process = subprocess.Popen([sys.executable, str(ROOT / "tests/socket_server.py"), str(options), str(config)],
                                        env=environment, cwd=tmp_path, stdout=stream, stderr=stream)
         processes.append(process)
         for _ in range(100):

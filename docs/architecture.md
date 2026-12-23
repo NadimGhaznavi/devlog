@@ -1,14 +1,14 @@
 # DevLog implementation
 
-One process, launched by systemd or the [server image](../Containerfile),
+One process, launched in K3s by the [server image](../Containerfile),
 runs the standard-library HTTP display server on
 `0.0.0.0:19700` and a socket-owning ZMQ REQ/REP thread on
-`tcp://0.0.0.0:19701`. Native installations use a local MariaDB socket.
+`tcp://0.0.0.0:19701`.
 The container uses verified TLS 1.3 to the cluster DNS endpoint. The
 [container scenario](up/UC-01.md) covers ownership, delivery and checks.
 
 ```text
-dl (local checkout) -- start/pause/cancel/commit metadata --> ZMQ worker
+dl (local checkout) -- start/pause/close/cancel/commit metadata --> ZMQ worker
                                                      |
                                                activity/Tracking
                                                      |
@@ -45,6 +45,11 @@ interval globally and one unfinished task per repository. Database transactions
 roll back all changes if switching repositories fails. Every worker owns its
 database connection; there is no shared connection or ORM.
 
+`dl close` selects the repository's unfinished task under the tracker lock.
+It uses the same completion transaction as a commit with both commit fields
+left null. Only the selected task's open interval ends. Closing a paused
+task leaves its intervals and any other running task unchanged.
+
 `dl cancel` resolves the current repository locally and asks `TaskDb` to remove
 its unfinished task and intervals in one transaction under the same singleton
 lock. A running task's tracker reference is cleared before deletion. Canceling
@@ -56,8 +61,9 @@ tag name, optional codename, commit SHA, UTC release timestamp and server
 recording timestamp. Its unique repository/tag key makes exact retries harmless;
 changed metadata is a conflict. A repository-row lock serializes concurrent
 recordings. Release writes use their own transaction and never lock or mutate
-the tracker singleton. Explicit `dl-db-init`, already called by server upgrades,
-creates the table idempotently; request handling never changes the schema.
+the tracker singleton. A schema administrator applies the reviewed SQL exported by
+`python -m devlog.database --print-schema`. The workload checks the schema with
+`--check` using the same DML-only login as the server.
 
 `DbMgr.py` and `Localizer.py` are unchanged copies of their pinned canonical
 templates. DevLog adapts the Git template with an `on_committed` callback between
@@ -161,28 +167,14 @@ existing clients. Completed interval records remain readable without JavaScript.
 Pinned skill versions and source hashes are recorded in `.agents/bmforge/lock.json`.
 There are no BMForge or reference-application imports at runtime.
 
-Both native client and server installs expose a standard BMForge installation identity
-at `/opt/prod/devlog`: an installed `devlog/constants/DDevLog.py`,
-`.installation-manifest.json` tracking owned resources, and
-`.deployment-version` written only after successful activation. `--check`
-preflights run without root or host changes. Role-aware
-`scripts/uninstall.sh` removes the DevLog installation directory except for
-`conf/database.env`. Server uninstall also drops the owned local database and
-database account, removes the systemd unit and system account/group, and leaves
-the credential file root-owned with mode 600. Reinstallation recreates the
-database/account with those saved credentials and shipped configuration defaults;
-upgrades preserve configuration and data. Server install and uninstall require
-the MariaDB administrator client; upgrades and client operations do not.
-Client-only installations
-retain the canonical application version but suppress local server listener
-and database declarations in the CMDB-readable installed constants. Server
-installations retain the source declarations. All three lifecycle entry points
-are completed, not inert bootstrap stubs.
+Native machines run only the CLI. The client installer records ownership
+and the last successful version under `/opt/prod/devlog`. It suppresses
+server listener and database declarations in the installed CMDB inventory.
+New installations use the ZMQ NodePort 31701. Upgrades keep the configured
+endpoint. The installer refuses legacy server directories, including on
+uninstall. See the [cutover procedure](container.md#existing-devlog-data).
 
-Native deployment is split between `scripts/install.sh -server HOST` for client-only
-machines and `scripts/install-server.sh` for the server machine. Only the server
-installer provisions MariaDB and systemd. The Python package's base dependency
-is PyZMQ; the `server` extra adds Jinja2 and PyMySQL. Both installations provide
-the public `bin/dl` path, and the server also provides `bin/dl-server` and
-`bin/dl-db-init`. `conf/installation.json` records the role so `scripts/upgrade.sh`
-can preserve it without upgrading a client into a server. DevLog's release script synchronizes the package's PEP 621 version with the canonical DDevLog constant. Installation rejects a mismatch before writing any files.
+The K3s pod receives a read-only Secret volume and a public CA. Each new
+connection, including a worker reconnect, reads the current password file.
+Healthy connections stay open. The operator owns provisioning and rotation.
+The client never reads server credentials.

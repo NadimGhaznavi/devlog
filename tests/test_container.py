@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 import pytest
 
@@ -61,10 +62,24 @@ def test_admin_and_credential_connections_require_tls(dba):
             helper.database_client("db.lab.osoyalce.com", dba)
 
 
+@pytest.mark.parametrize("command", [
+    ["verify-container.sh"], ["upgrade.sh", "container-resources", "--check"],
+    ["upgrade.sh", "container-resources"],
+])
+def test_verify_requires_existing_tree_without_dba(tmp_path, command):
+    result = subprocess.run([ROOT / "scripts" / command[0], *command[1:]],
+                            env={**os.environ, "HOME": str(tmp_path)}, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "Missing or invalid resource directory" in result.stderr
+    assert not (tmp_path / ".local").exists()
+
+
 def test_resource_lifecycle(tmp_path, dba, monkeypatch, capsys):
     monkeypatch.setenv("HOME", str(tmp_path))
     root = tmp_path / ".local/share/bmcontainers/devlog"
-    monkeypatch.setattr(deploy, "load_helper", {"credentials": credentials, "container_tool": container}.__getitem__)
+    monkeypatch.setattr(deploy, "load_helper", {"container_tool": container}.__getitem__)
+    monkeypatch.setitem(sys.modules, "credentials", credentials)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
     vault, delivery, accounts, grants = {}, {}, {}, set()
     events = []
     marker = None
@@ -133,6 +148,8 @@ def test_resource_lifecycle(tmp_path, dba, monkeypatch, capsys):
             argv += ["--dba-file", str(dba)]
         deploy.container_lifecycle(deploy.arguments(argv)[1])
 
+    with pytest.raises(ValueError, match="Missing or invalid resource directory"):
+        invoke("upgrade", "--check")
     invoke("install", "--check")
     assert not (events or accounts or vault or delivery or root.exists())
     invoke("install")
@@ -141,7 +158,14 @@ def test_resource_lifecycle(tmp_path, dba, monkeypatch, capsys):
     settings = root / "conf/devlog.json"
     settings.write_text("{}")
     invoke("install")
+    before = events.copy()
+    invoke("upgrade", "--check")
     invoke("upgrade")
+    assert events == before
+    delivery.clear()
+    with pytest.raises(ValueError, match="Missing or inconsistent delivery"):
+        invoke("upgrade")
+    delivery.update(original)
     assert settings.read_text() == "{}" and delivery == original
     assert events.count("INSERT") == 1
     for index in (0, 1):

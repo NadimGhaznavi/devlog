@@ -18,7 +18,11 @@ The issuer owns authority, the provisioner verifies identity and destination, an
 
 Declare names and targets in the manifest. Provision through the project scripts. Keep values out of source, diagrams and evidence. An empty declaration needs no provisioning service.
 
-For MariaDB, manage one password for all TLS-required source accounts.
+For MariaDB, manage one password for both TLS-required source accounts.
+Only the K3s server consumes the mounted Secret. [Configuration](../../../devlog/interface/Configuration.py)
+reads it when [TaskStore](../../../devlog/interface/TaskStore.py) opens or replaces a connection.
+Native clients receive no database delivery. [Cluster tests](../../../tests/test_cluster.py)
+cover replacement and rejection of legacy password sources.
 
 ## Acceptance
 

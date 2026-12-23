@@ -12,13 +12,19 @@ from devlog.interface.TaskDb import TaskDb
 
 
 class TaskStore:
-    def __init__(self, options):
-        self.options = options
+    def __init__(self, database):
+        self.database = database
+
+    def _connect(self):
+        try:
+            return DbMgr(**self.database())
+        except (OSError, ValueError) as error:
+            raise ServiceUnavailable("Check DevLog database configuration and mounted files") from error
 
     @contextmanager
     def open(self):
         try:
-            tasks = TaskDb(DbMgr(**self.options))
+            tasks = TaskDb(self._connect())
             try:
                 yield tasks
             finally:
@@ -36,5 +42,5 @@ class TaskStore:
                 raise
             logging.info("Replacing lost DevLog worker database connection")
             previous = tasks.db
-            tasks.db = DbMgr(**self.options)
+            tasks.db = self._connect()
             previous.close()

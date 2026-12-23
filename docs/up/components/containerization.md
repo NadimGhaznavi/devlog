@@ -1,6 +1,6 @@
 # UC-CONTAINERIZATION · Publish a tested release image
 
-[Project scenarios](../README.md) · [bmforge-containerization](../../../.agents/skills/bmforge-containerization/references/specification.md) `0.3.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-containerization](../../../.agents/skills/bmforge-containerization/references/specification.md) `0.6.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 DevLog uses this component for [UC-01](../UC-01.md).
 
@@ -30,4 +30,4 @@ See [local results and outstanding live checks](../UC-01.md#acceptance).
 
 ## Artifacts
 
-[Recipe](../../../container.json), [image](../../../Containerfile), [publisher](../../../scripts/publish-container.sh), [resource helper](../../../scripts/provision.sh), [runbook](../../container.md) and [tests](../../../tests/test_container.py).
+[Recipe](../../../container.json), [image](../../../Containerfile), [publisher](../../../scripts/publish-container.sh), [provision](../../../scripts/provision-container.sh), [verify](../../../scripts/verify-container.sh), [deprovision](../../../scripts/deprovision-container.sh), [runbook](../../container.md) and [tests](../../../tests/test_container.py).

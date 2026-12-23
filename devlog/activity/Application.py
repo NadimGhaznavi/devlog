@@ -19,7 +19,7 @@ from devlog.interface.ZMQClient import ZMQClient
 class Application:
     def __init__(self, config):
         self.config = config
-        self.store = TaskStore(config.database())
+        self.store = TaskStore(config.database)
         self.localizer = Localizer(Path(__file__).parents[1] / "locales")
         self.worker = None
 

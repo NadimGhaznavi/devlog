@@ -1,0 +1,4 @@
+interface:
+  display_name: "BMForge DevLog"
+  short_description: "Track work and run commits, merges and releases through dl"
+  default_prompt: "Use $bmforge-dl to track this task and run only the Git or release operations I authorize."
