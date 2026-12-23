@@ -20,6 +20,10 @@ can verify container resources without DBA access.
 - Close a running or paused task in the current repository without changing
   Git files or history. Reports retain all active intervals and exclude pauses.
 
+### Fixed
+
+- Restore published changelog entries so Gardenia changes appear only in this release.
+
 ### Removed
 
 - Retire the native server installer and systemd unit. Client commands refuse
@@ -85,10 +89,6 @@ MariaDB. The web interface and local `dl` client share one lab DNS name.
 
 ### Changed
 
-- Adopt the release checkpoint and check both native and container scripts.
-- Update all five container helpers and preserve the container resource commands.
-- Switch the documentation site to bmtheme and include BMUml 1.2.0 in
-  the Python package and container dependencies.
 - Refresh the 12 pinned skills, manager and lockfile from BMForge v0.27.0
   (`0be982c71a3c`). The installation specification advances from 0.1.3 to 0.2.0.
 - Adopt the containerization (0.3.0), credentials (0.2.0) and database server
@@ -623,10 +623,6 @@ the pinned BMForge guidance for project maintenance and future UI work.
 
 ### Changed
 
-- Adopt the release checkpoint and check both native and container scripts.
-- Update all five container helpers and preserve the container resource commands.
-- Switch the documentation site to bmtheme and include BMUml 1.2.0 in
-  the Python package and container dependencies.
 - Refresh all nine pinned BMForge skills and the project-local manager to
   upstream revision `fca87103c710`, including HTTP 0.4.0 design guidance and
   immediate changelog maintenance requirements; update lock fingerprints.
@@ -881,4 +877,3 @@ This should be considered the initial release. The initial rollout was butchered
   installs only client dependencies.
 - Upgrades preserve the installed client/server role and the client's server
   address; client upgrades do not manage database or systemd resources.
-
