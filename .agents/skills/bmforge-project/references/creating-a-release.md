@@ -26,6 +26,11 @@ Finish the relevant verification and documentation, confirm **every completed ch
 
 If deployment tracking is enabled, regenerate and commit a changed dependency map before releasing. See [Deployment Impact Tracking]({{ site.baseurl }}{% link pages/deployment-impact-tracking.md %}).
 
+With `bmforge-dl`, an explicit `dl publish` request includes the required
+candidate commits and pushes. Before each `dl commit`, review every path
+and the destination. Stop for unrelated changes. Skip clean trees. Run
+`dl start` after each commit before verifying the new candidate.
+
 ## Verify and record the candidate
 
 Capture the full candidate ID with `git rev-parse --verify HEAD` at the
@@ -56,7 +61,10 @@ commit still contains `dev`. If either check fails, it stops before merging.
 If the project pins [`bmforge-dl`]({{ site.baseurl }}{% link pages/component-dl.md %}),
 the agent uses `dl publish` in place of `scripts/new-release.sh` for
 publication below. Keep the same arguments, checkpoint and interactive
-confirmation. Run the release only once.
+confirmation. Run the release only once. Verify published refs and DevLog
+tag recording. Describe the result with `dl close "$description"`.
+If the client cannot record a description, preserve the release, pause
+when work stops and report the pending task.
 
 From an interactive terminal:
 
