@@ -8,7 +8,7 @@ description: Prepare a release image for BMConHub using Podman, standard scripts
 Apply [our Unified Process](references/usdp.md).
 Use the [deployment view](references/usdp/deployment.md) to distinguish a published image from a running workload.
 
-Read `references/specification.md` (bmforge.containerization 0.6.0),
+Read `references/specification.md` (bmforge.containerization 0.7.0),
 `references/engineering-contract.md` and the project's own instructions.
 Treat the bundled assets as the pinned implementation. Skill installation
 never authorizes publication, provisioning, removal or application edits.

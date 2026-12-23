@@ -1,6 +1,6 @@
 # UC-CONTAINERIZATION · Publish a tested release image
 
-[Project scenarios](../README.md) · [bmforge-containerization](../../../.agents/skills/bmforge-containerization/references/specification.md) `0.6.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-containerization](../../../.agents/skills/bmforge-containerization/references/specification.md) `0.7.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 DevLog uses this component for [UC-01](../UC-01.md).
 
@@ -21,6 +21,8 @@ Use the project recipe and publisher. Verify the digest and receipt before recor
 **Pinned references only** — [`container_tool.py`](../../../.agents/skills/bmforge-containerization/assets/scripts/container_tool.py) · [`container.md`](../../../.agents/skills/bmforge-containerization/assets/docs/container.md)
 
 For MariaDB, match both manifests and grant access to one schema from each approved source.
+
+The publisher sets a 0022 umask for the Git clone so non-root image users can read the checkout.
 
 ## Acceptance
 

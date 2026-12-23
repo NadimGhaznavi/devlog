@@ -24,6 +24,8 @@ For a stateless container, set both `config` and `database` to `null` in `contai
 
 ## Acceptance
 
+Check a plain copy of a tagged package, asset and executable without a default ACL. The non-root user must import, read and execute them offline on a read-only root. Verify the workspace, locks and receipts remain private.
+
 Exercise publication with fixtures. Simulate recorder failure and confirm a repeat verifies the receipt without rebuilding. For a stateless container, verify credential delivery without a resource tree. Reject missing or redirected paths, foreign markers and delivery drift. Preserve edited settings and check that verification never calls MariaDB or changes resources. Check retention on deprovision and removal only after confirmed decommission. For MariaDB, check TLS, grants and revocation for every declared source before schema removal.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
