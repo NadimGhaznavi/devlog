@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-23 @ 03:29
+
 ### Summary
 
 Codex now tracks project work through DevLog, and `dl close` keeps tracked time without a Git commit.

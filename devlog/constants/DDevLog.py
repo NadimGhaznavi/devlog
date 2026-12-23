@@ -2,7 +2,7 @@ from typing import Final
 
 
 class DDevLog:
-    VERSION: Final[str] = "2.0.0"
+    VERSION: Final[str] = "2.1.0"
     NAME: Final[str] = "devlog"
     SERVICE_USER: Final[str] = "devlog"
     BASE_DIR: Final[str] = "/opt/prod/devlog"
@@ -12,7 +12,7 @@ class DDevLog:
     CMDB_TYPE: Final[str] = "application"
     CMDB_SUBTYPE: Final[str] = "time-tracker"
     CMDB_SUPPLIER: Final[str] = "Nadim-Daniel"
-    CMDB_CODENAME: Final[str] = "Zircon"
+    CMDB_CODENAME: Final[str] = "Gardenia"
     CMDB_COMPONENTS = (("Configuration", "/opt/prod/devlog/conf"),)
     CMDB_DATABASES = (("DevLog", "devlog"),)
     CMDB_NETWORK = (("http", "0.0.0.0", 19700), ("zmq", "0.0.0.0", 19701))
