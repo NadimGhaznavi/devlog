@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-23 @ 04:38
+
 ### Summary
 
 DevLog now records what you worked on when you finish a task without a Git
