@@ -81,7 +81,6 @@ class DText(StrEnum):
     TRANSPORT_FAILED = "error.transport_failed"
     INVALID_ENDPOINT = "error.invalid_endpoint"
     INVALID_RESPONSE = "error.invalid_response"
-    SCHEMA_INITIALIZED = "database.initialized"
     SCHEMA_PRINT = "database.print_schema"
     SCHEMA_CHECK = "database.check"
     SCHEMA_VERIFIED = "database.verified"

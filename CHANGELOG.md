@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+DevLog servers use the K3s database Secret and verified TLS for every new connection.
+Operators can verify container resources without DBA access.
+
+### Removed
+
+- Retire the native server installer and systemd unit. Client commands refuse
+  legacy server directories so upgrades and removal cannot erase local data.
+- Remove the implicit schema creation command. The workload can check the
+  schema or export SQL for a database administrator.
+
+### Changed
+
+- Point new native clients at K3s NodePort 31701 and preserve existing endpoints on upgrade.
+- Read the mounted password on every MariaDB connection and reconnect.
+  Reject inline passwords, local sockets and overrides of the cluster identity.
+- Verify the 0.37.0 bundles and manager at `d5ed3f4ec2b8` and refresh
+  their source revisions. Their contents match the existing pins.
+- Adopt the release checkpoint and check both native and container scripts.
+- Update all five container helpers and preserve the container resource commands.
+- Switch the documentation site to bmtheme and include BMUml 1.2.0 in
+  the Python package and container dependencies.
+- Refresh the skill bundles and manager through `99086800eb67`, including
+  the new container lifecycle templates and shared Unified Process references.
+- Refresh five component version references and document compatibility gaps
+  in the [skill review](docs/up/bmforge-review.md).
+
 ## [2.0.0] - 2026-12-19 @ 08:55
 
 ### Summary
@@ -49,6 +77,10 @@ MariaDB. The web interface and local `dl` client share one lab DNS name.
 
 ### Changed
 
+- Adopt the release checkpoint and check both native and container scripts.
+- Update all five container helpers and preserve the container resource commands.
+- Switch the documentation site to bmtheme and include BMUml 1.2.0 in
+  the Python package and container dependencies.
 - Refresh the 12 pinned skills, manager and lockfile from BMForge v0.27.0
   (`0be982c71a3c`). The installation specification advances from 0.1.3 to 0.2.0.
 - Adopt the containerization (0.3.0), credentials (0.2.0) and database server
@@ -583,6 +615,10 @@ the pinned BMForge guidance for project maintenance and future UI work.
 
 ### Changed
 
+- Adopt the release checkpoint and check both native and container scripts.
+- Update all five container helpers and preserve the container resource commands.
+- Switch the documentation site to bmtheme and include BMUml 1.2.0 in
+  the Python package and container dependencies.
 - Refresh all nine pinned BMForge skills and the project-local manager to
   upstream revision `fca87103c710`, including HTTP 0.4.0 design guidance and
   immediate changelog maintenance requirements; update lock fingerprints.

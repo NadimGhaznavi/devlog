@@ -1,8 +1,6 @@
 ---
 title: "Tracking work"
 layout: single
-classes: wide
-author_profile: true
 lang: en
 locale: en-US
 language_name: English

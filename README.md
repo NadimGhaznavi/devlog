@@ -6,8 +6,8 @@ Track time spent working in GitHub repositories, from the command line to daily 
 
 For the server image and cluster database, see the
 [container runbook](docs/container.md) and [design and checks](docs/up/UC-01.md).
-Before upgrading a native server, review the
-[1.0.0 database changes](docs/container.md#existing-devlog-data).
+The server runs only on K3s. Native clients use ZMQ. For older servers, review the
+[migration instructions](docs/container.md#existing-devlog-data).
 
 Run `dl cancel` inside a repository to delete its running or paused task and all
 of that task's tracked time. Completed tasks are retained. Git commits and

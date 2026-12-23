@@ -103,7 +103,7 @@ class TaskDb:
         self.db.health()
         rows = self.db.query("SELECT active_task_id FROM tracker_state WHERE singleton_id = 1")
         if len(rows) != 1:
-            raise RuntimeError("DevLog schema is not initialized; run dl-db-init")
+            raise RuntimeError("DevLog schema is not initialized. Ask the database administrator to apply the reviewed schema.")
         self.db.query("""SELECT r.repository_id, t.task_id, i.interval_id, l.release_id, l.tag_bytes
                          FROM repositories r, tasks t, intervals i, releases l LIMIT 0""")
         return True
@@ -124,7 +124,7 @@ class TaskDb:
                 WHERE s.singleton_id = 1
             """, (self._now(now),))
             if len(rows) != 1:
-                raise RuntimeError("DevLog schema is not initialized; run dl-db-init")
+                raise RuntimeError("DevLog schema is not initialized. Ask the database administrator to apply the reviewed schema.")
             rows[0][DTracking.ACTIVE_SECONDS] = float(rows[0].pop("active_microseconds")) / 1000000
             rows[0][DTracking.PAUSED_TASKS] = self.db.query("""
                 SELECT t.task_id, r.identity AS repository

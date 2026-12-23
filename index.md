@@ -1,16 +1,12 @@
 ---
 title: "DevLog"
 layout: single
-classes: wide
-author_profile: true
 lang: en
 locale: en-US
 language_name: English
 translation_key: devlog-home
 permalink: /
 ---
-
-![DevLog logo]({{ site.logo | relative_url }})
 
 **DevLog** tracks time spent working in GitHub repositories. This is an application that
 I developed for myself. I wanted to get a sense of how much time I was spending on my

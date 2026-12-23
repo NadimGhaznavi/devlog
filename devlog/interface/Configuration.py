@@ -59,46 +59,26 @@ class Configuration:
         return f"tcp://{host}:{port}"
 
     def database(self):
-        path = Path(os.environ.get("DEVLOG_DATABASE_ENV", DDevLog.DATABASE_ENV))
-        values = {}
-        if path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                key, sep, value = line.partition("=")
-                if not sep or key not in DDevLog.DATABASE_KEYS:
-                    raise ValueError("Invalid database environment file")
-                if key in values:
-                    raise ValueError("Duplicate database configuration key")
-                values[key] = value
-        for key in DDevLog.DATABASE_KEYS:
-            if key in os.environ:
-                values[key] = os.environ[key]
-        for key in ("DB_SOCKET", "DB_SSL_CA", "DB_PASSWORD_FILE"):
-            if key in values and not Path(values[key]).is_absolute():
-                raise ValueError(f"{key} must be an absolute path")
-        if ("DB_SOCKET" in values) == ("DB_SSL_CA" in values):
-            raise ValueError("Set DB_SSL_CA for TCP or DB_SOCKET for local MariaDB, exclusively")
-        if "DB_SOCKET" in values and values.get("DB_HOST") not in ("localhost", "127.0.0.1"):
-            raise ValueError("DB_SOCKET requires a local DB_HOST")
-        if "DB_PASSWORD_FILE" in values:
-            if "DB_PASSWORD" in values:
-                raise ValueError("Choose DB_PASSWORD_FILE or DB_PASSWORD")
-            try:
-                password = Path(values["DB_PASSWORD_FILE"]).read_text(encoding="utf-8").removesuffix("\n")
-            except (OSError, UnicodeError):
-                raise ValueError("Cannot read DB_PASSWORD_FILE") from None
-            if "\n" in password or "\0" in password:
-                raise ValueError("Expected one password in DB_PASSWORD_FILE")
-            values["DB_PASSWORD"] = password
-        for key in ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"):
-            if not values.get(key) or values[key] == "CHANGE_ME":
-                raise ValueError(f"Configure {key} in {path} or the environment")
-        port = int(values.get("DB_PORT", "3306"))
-        if not 1 <= port <= 65535:
-            raise ValueError("DB_PORT must be between 1 and 65535")
-        return dict(host=values["DB_HOST"], port=port, database=values["DB_NAME"],
-                    user=values["DB_USER"], password=values["DB_PASSWORD"],
-                    unix_socket=values.get("DB_SOCKET"), ssl_ca=values.get("DB_SSL_CA"),
-                    connect_timeout=5, read_timeout=10, write_timeout=10)
+        """Resolve the K3s delivery for each new MariaDB connection."""
+        if any(key in os.environ for key in ("DB_PASSWORD", "DB_SOCKET", "DEVLOG_DATABASE_ENV")):
+            raise ValueError("DevLog requires a mounted DB_PASSWORD_FILE and verified cluster TLS")
+        expected = {"DB_HOST": DDevLog.DATABASE_HOST, "DB_PORT": str(DDevLog.DATABASE_PORT),
+                    "DB_NAME": DDevLog.NAME, "DB_USER": DDevLog.NAME}
+        for key, value in expected.items():
+            if os.environ.get(key, value) != value:
+                raise ValueError(f"{key} does not match the DevLog cluster configuration")
+        ca = Path(os.environ.get("DB_SSL_CA", ""))
+        secret = Path(os.environ.get("DB_PASSWORD_FILE", ""))
+        if not ca.is_absolute() or not secret.is_absolute():
+            raise ValueError("DB_SSL_CA and DB_PASSWORD_FILE must be absolute paths")
+        if not secret.is_file():
+            raise ValueError("DB_PASSWORD_FILE must point to a mounted file")
+        try:
+            password = secret.read_bytes().decode("ascii").removesuffix("\n")
+        except (OSError, UnicodeError):
+            raise ValueError("Cannot read DB_PASSWORD_FILE") from None
+        if not password.strip() or password == "CHANGE_ME" or any(c in password for c in "\r\n\0"):
+            raise ValueError("Expected one password in DB_PASSWORD_FILE")
+        return dict(host=DDevLog.DATABASE_HOST, port=DDevLog.DATABASE_PORT,
+                    database=DDevLog.NAME, user=DDevLog.NAME, password=password,
+                    ssl_ca=str(ca), connect_timeout=5, read_timeout=10, write_timeout=10)

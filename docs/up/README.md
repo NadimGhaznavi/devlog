@@ -13,6 +13,8 @@ for a file path or symbol, then read the use case on the matching page.
 
 ## Shared capabilities
 
+- [BMForge 0.36.2 skill review](bmforge-review.md) covers the installed pins, application differences and local checks.
+
 [Component scenarios](components/) describe the selected capabilities.
 A starter records an expected behaviour for review. It proves neither
 implementation nor deployment. Link these pages from application scenarios
