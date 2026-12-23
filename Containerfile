@@ -4,7 +4,7 @@ COPY deploy/container/requirements.txt .
 RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.txt && python -m pip check
 COPY devlog/ ./devlog/
 COPY conf/devlog.json ./conf/devlog.json
-# The publisher checks out public sources with umask 077. Keep them root-owned.
+# Keep root-owned sources readable even when built with an older publisher.
 RUN chmod -R go+rX devlog conf
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     DB_HOST=db.lab.osoyalce.com DB_PORT=3306 DB_NAME=devlog DB_USER=devlog \

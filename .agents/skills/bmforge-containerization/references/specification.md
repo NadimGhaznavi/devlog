@@ -4,7 +4,7 @@ lang: en
 locale: en-US
 language_name: English
 component_id: "bmforge.containerization"
-spec_version: "0.6.0"
+spec_version: "0.7.0"
 spec_status: "draft"
 translation_key: bmforge-component-containerization
 ---
@@ -75,6 +75,15 @@ scripts/publish-container.sh v1.2.3
    repository, tag, digest, GitHub project and runbook. The recorder verifies
    the live tag digest and provenance before writing. Report the immutable
    reference only after success. Never edit the registry or catalog directly.
+
+Keep the temporary workspace private (0700). Only the Git clone uses
+umask 0022 inside it. With ordinary Linux permissions and no default ACL,
+the build context has 0755 directories and tracked executables, and 0644
+ordinary files. A plain `COPY` lets the non-root image user traverse the
+package, import modules, read assets and run tracked commands without
+write access to the root-owned payload. No project ACL setup is required.
+Keep umask 0077 for the publisher, including lock and receipt creation.
+Keep credentials outside the context and preserve their private modes.
 
 A failed command exits nonzero. Repeating the command after a catalog outage
 uses the matching receipt in
@@ -202,6 +211,11 @@ Ask before extending the inventory.
    template drift. Preserve project code and leave release tooling unchanged.
 2. Test a tagged checkout, the actual entry points, smoke failure and
    rejection of missing tags, unknown registry state or mismatched receipts.
+   Use a tagged package, asset and executable under a temporary parent
+   without a default ACL. Check the modes above and private locks and
+   receipts (0600). With plain `COPY` and `USER 65532:65532`, verify import,
+   asset read and execution offline on a read-only root. Capture modes and
+   ownership on failure. Disable registry and catalog writes.
 3. Simulate a recorder outage. A repeat must record the original digest
    without a second build or push. Confirm that publication never provisions.
 4. Prove both checks are read-only. Provision twice, retain edited settings,

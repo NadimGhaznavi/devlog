@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-23 @ 04:31
+
+### Summary
+
+The updated BMForge guidance covers release preparation and task closure.
+The container publisher keeps checked-out files readable by non-root image users.
+
+### Changed
+
+- Pin bmforge-dl 0.4.0 and refresh the project release guide to cover
+  candidate commits, publication checks and task descriptions.
+- Pin bmforge-containerization 0.7.0, which sets a 0022 umask for the
+  publisher’s Git clone while keeping its working directory private.
+
 ## [2.1.0] - 2026-12-23 @ 03:29
 
 ### Summary

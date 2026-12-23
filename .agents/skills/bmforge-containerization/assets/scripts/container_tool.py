@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-BMFORGE_COMPONENT = {"id": "bmforge.containerization", "spec_version": "0.6.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.containerization", "spec_version": "0.7.0"}
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = "registry.lab.osoyalce.com"
 RUNBOOK = "docs/container.md"
@@ -83,15 +83,16 @@ def recipe(root):
     return cfg
 
 
-def run(*args, cwd=None, capture=False, timeout=120):
-    result = subprocess.run(args, cwd=cwd, text=True, check=True, timeout=timeout,
+def run(*args, cwd=None, capture=False, timeout=120, umask=-1):
+    result = subprocess.run(args, cwd=cwd, text=True, check=True, timeout=timeout, umask=umask,
                             stdout=subprocess.PIPE if capture else None)
     return result.stdout.strip() if capture else None
 
 
 def checkout(project, tag, src):
+    # Only Git creates the image payload. Its parent directory stays private.
     run("git", "clone", "--depth", "1", "--branch", tag, "--",
-        f"https://github.com/{project}.git", src)
+        f"https://github.com/{project}.git", src, umask=0o022)
     commit = run("git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}", cwd=src, capture=True)
     require(run("git", "rev-parse", "HEAD", cwd=src, capture=True) == commit and
             not run("git", "status", "--porcelain", cwd=src, capture=True),

@@ -17,6 +17,12 @@ file unless the site provides a configured recorder command.
 | Push | Inspect the release receipt and the registry manifest. Never overwrite an existing tag or invent a lost digest. |
 | Pull or record | Restore access to the registry or catalog and repeat the publication command. A matching receipt skips the build and push. |
 
+For a permission error, inspect file owners and modes in the image as
+well as the runtime UID. A normal checkout inside the private workspace
+uses 0755 for directories and tracked executables and 0644 for other
+regular files. Check the executable bit in the tag and the Containerfile
+copy destinations. Keep credentials, locks and receipts private.
+
 Receipts live on Sally in
 `~/.local/state/bmconhub/publications/REPOSITORY/TAG/`. Match the commit,
 platform and timestamp in `build-inputs`, the Podman version and the digest
