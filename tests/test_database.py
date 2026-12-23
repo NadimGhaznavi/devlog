@@ -124,10 +124,11 @@ def test_close_preserves_only_active_time_without_a_commit(tasks, state):
         other_id = tasks.start(B, now=t(11))["task_id"]
         other = tasks.task_detail(other_id)
 
-    assert tasks.close(A, now=t(12)) == {"task_id": task_id, "status": "completed", "commit_sha": None}
+    description = f"Reviewed {state} timing"
+    assert tasks.close(A, description, now=t(12)) == {"task_id": task_id, "status": "completed", "commit_sha": None}
     task = tasks.task_detail(task_id)
     assert task["completed_at"] == t(12)
-    assert task["commit_sha"] is task["commit_message"] is None
+    assert task["commit_sha"] is None and task["commit_message"] == description
     end = t(12) if state == "running" else t(11)
     assert [(i["started_at"], i["ended_at"]) for i in task["intervals"]] == [(t(8), t(9)), (t(10), end)]
     report = Report(tasks, ZoneInfo("UTC")).read(
@@ -140,11 +141,11 @@ def test_close_preserves_only_active_time_without_a_commit(tasks, state):
     else:
         assert status["task_id"] is None
     with pytest.raises(TrackingError, match="no_task"):
-        tasks.close(A, now=t(13))
+        tasks.close(A, "Retry", now=t(13))
     with pytest.raises(TrackingError, match="task_conflict"):
         tasks.complete(A, task_id, "c" * 40, "stale preflight", now=t(13))
     assert tasks.start(A, now=t(14))["task_id"] != task_id
-    tasks.close(A, now=t(15))
+    tasks.close(A, "Second review", now=t(15))
     assert tasks.task_detail(task_id) == task
 
 
@@ -160,7 +161,7 @@ def test_close_rolls_back_stop_if_completion_fails(tasks, monkeypatch):
 
     monkeypatch.setattr(tasks.db, "execute", fail_completion)
     with pytest.raises(RuntimeError, match="injected completion failure"):
-        tasks.close(A)
+        tasks.close(A, "Review")
     assert tasks.status()["task_id"] == task_id
     assert tasks.task_detail(task_id) == before
 
