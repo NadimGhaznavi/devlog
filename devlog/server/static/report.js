@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
         color: data.projectColors[repository],
         pattern: {
           shape: data.projectPatterns[repository], fillmode: "overlay",
-          fgcolor: color("--background"), fgopacity: 0.55, size: 8, solidity: 0.15
+          fgcolor: color("--project-ink"), fgopacity: 0.55, size: 8, solidity: 0.15
         },
         line: {
           color: darker(data.projectColors[repository]),
@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
     font: {family: "system-ui, sans-serif", color: color("--text")},
     hoverlabel: {bgcolor: color("--surface"), bordercolor: color("--accent"), font: {color: color("--text")}},
     margin: chartMargin,
-    xaxis: {type: "category", categoryorder: "array", categoryarray: data.days.map(day => day.date), title: {text: data.dateLabel}, fixedrange: true},
+    xaxis: {type: "category", categoryorder: "array", categoryarray: data.days.map(day => day.date), title: {text: data.dateLabel}, autotickangles: [0, -90], automargin: true, fixedrange: true},
     yaxis: {title: {text: data.hoursLabel}, rangemode: "tozero", gridcolor: color("--grid"), zerolinecolor: color("--border"), fixedrange: true}
   }, {responsive: true, displayModeBar: false}).then(chart => {
     const labelLinks = () => chart.querySelectorAll(".annotation").forEach((annotation, index) => {

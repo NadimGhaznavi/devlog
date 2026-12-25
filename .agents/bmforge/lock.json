@@ -1,94 +1,99 @@
 {
   "branch": "main",
-  "manager_sha256": "727d939dc13659064a546ebec4e9fb53c9688790694e568361e2457d7f665aa7",
+  "manager_sha256": "63654fd1936829f5f3d8a86d2ee3725f506584a34b1d3bec3e01894052f7e837",
   "repository": "https://github.com/NadimGhaznavi/bmforge.git",
   "schema": 1,
   "skills": {
     "bmforge-checkpoint": {
-      "sha256": "d3035e87204fd6e51ceaa6db91af918c2feca1d3367f7563ec8c3e067c1e20bf",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
-      "spec_version": "0.1.0"
+      "sha256": "c402eda70e8c0a84004a35576cf3e404b50ce71d40644260768788cf93e420fe",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.2.0"
     },
     "bmforge-constants": {
-      "sha256": "e9f045180a2c5c79d7bd7febbd0f3cc20f6257dc995fb896fcb0b10701c5fac7",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "555dc9909200ef8e90c51e882080f7e2cb5d57bbe27562413827d751a4a83441",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.1.0"
     },
     "bmforge-containerization": {
-      "sha256": "97ea2abf83544d5852d1a36178798582c7373e1a54ef0c77a4933475e1411779",
-      "source_commit": "07deec181a5dc23b132311a8a79e59ea6ebd84f0",
-      "spec_version": "0.7.0"
+      "sha256": "d2c2977f13a9cae831cb928e3464e6a1b09f9c926f74b7e7bc3d1942fe9de22c",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.9.0"
     },
     "bmforge-credentials": {
-      "sha256": "afe0e52339bccf8ba489cbd8e343dfc10384d5f73b475683df05a7bc19e139ae",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
-      "spec_version": "0.2.0"
+      "sha256": "9e79de4db0754356a7e80c47edab7c1945bb351e35023e4797002ff68d5e2a5b",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.3.0"
     },
     "bmforge-db-server": {
-      "sha256": "9a6d24313d37c7f05c956df0fef5ba27055d81f3b07beeba65104b2c04182a52",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
-      "spec_version": "0.6.0"
+      "sha256": "7cf508c91c2e348bf2d73956aadaa04df12c14fab8819962f0dddfe1a73f1f1b",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.7.0"
     },
     "bmforge-dl": {
-      "sha256": "7df7eff03b6ff71a2ad0631de2edbb1c4f4b00fc409af8aa24e502e4a6166b5d",
-      "source_commit": "07deec181a5dc23b132311a8a79e59ea6ebd84f0",
+      "sha256": "96c8a68e588029ffeb94f337a49c50a0b61550cb6e3b01ea58a5de8953c37a95",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.4.0"
     },
     "bmforge-git": {
-      "sha256": "6a2f9a900aaee7e64d58cffa13b5c930cfee739468668b35f6a1e40874577924",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "e638b82d89c7cde93428681a5e5d623e0844c56093d296090b8f34a4419da00e",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.1.0"
     },
     "bmforge-github-pages": {
-      "sha256": "ff768edf62999c7963d297dce0f74b0eb383c6465a8a553135a8e2cbf6d5d78f",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "b8472a7720aa08c215d62229691f10d0b1b20e0a21ca73b1f45f93c0fb3ffb4f",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.2.0"
     },
+    "bmforge-graphics": {
+      "sha256": "cff3fd101b8bde16e94601061dbb6b105d6a20a962e56150657c22fc7a0abd9f",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.1.0"
+    },
     "bmforge-http": {
-      "sha256": "b30c262faf7365d5261fe6ab295fed19c836b58a19fd28cf2b76cbe10f6489b7",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "5e8a1134b418db9b0e32822e04ba50765c79775c636f02c22d064d7d7407c7fe",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.6.0"
     },
     "bmforge-installation": {
-      "sha256": "9b198e67a96cefe1a8cbd5d93f92e04fc9799f0e4a7a0158e28af6000c22df6a",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
-      "spec_version": "0.5.0"
+      "sha256": "d2562f1d3e75c84ce1ad640ef6a94c2d873a3df7f24393b0e024053ce878e4b9",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.6.0"
     },
     "bmforge-localization": {
-      "sha256": "a841b6366d81864c47e28f5dc29218a2d8842a351b1356044dbcc646c44f7720",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "a6582ea436a973ab7f9cc890514454dd8e08daca4325a1a9f3a37004b6f6e104",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.1.0"
     },
     "bmforge-project": {
-      "sha256": "0901700e3b7216605d439215f98bef9ccf1704ac0584b8c4ba1df38518ed6a67",
-      "source_commit": "07deec181a5dc23b132311a8a79e59ea6ebd84f0",
+      "sha256": "b503c5c54af4ef35a5afdea5f36385943fbf391463a4b9dbce7c430617d84633",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.1.0"
     },
     "bmforge-rca": {
-      "sha256": "a83ce6a7a6899ccfc47801ab9856fae537f849e75aa657bfd5ff30031a2e1c62",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "4ba95503b7fe9fe696726a22f5ba7b25586c9ee23262d6b75c0deaa102c3ff3b",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.1.0"
     },
     "bmforge-timeline": {
-      "sha256": "4deb060ba10ca8426b0c31d64a1567e2bee8ea90ce8fc0dc062d3917fa85dfde",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "60ff5b2a6018bd15745cfb9a5a07caeb21c821d9cd89e463806c66a2a2eaa7b5",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.2.0"
     },
     "bmforge-up-docs": {
-      "sha256": "357e35348f05ffb7ea144403f4804d52e00fad74ea2015f7f65245a9be7364e6",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
-      "spec_version": "0.7.0"
+      "sha256": "6c3d69a38eabf6814475ac95f00a9eb44279c6e30a095921f807999bbb233196",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.9.0"
     },
     "bmforge-visualization": {
-      "sha256": "0dbce85332e23c77cb36c30483d6bdaff0f4f6db965387be5422dd0282782e0c",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "60a8c857443898497e31e4a44b46555fdcd5058331a5cce32379b560b1b74b85",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.1.0"
     },
     "bmforge-zmq": {
-      "sha256": "12c6ded5e82e2e2db9cf0b1601b0ff8f52167b751c5bdf8a188a90a87af36ecc",
-      "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c",
+      "sha256": "f6a400b640c4f04dcb73c93463c57c664d34410a49a98ae70a9ba6ad9a1056df",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.4.0"
     }
   },
-  "source_commit": "d5ed3f4ec2b8a9aa9a8846d42c4e9dfc1072da0c"
+  "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55"
 }

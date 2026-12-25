@@ -3,6 +3,7 @@ WORKDIR /opt/prod/devlog
 COPY deploy/container/requirements.txt .
 RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.txt && python -m pip check
 COPY devlog/ ./devlog/
+RUN test -s devlog/server/static/devlog.png && test -s devlog/server/static/landscape.png
 COPY conf/devlog.json ./conf/devlog.json
 # Keep root-owned sources readable even when built with an older publisher.
 RUN chmod -R go+rX devlog conf
