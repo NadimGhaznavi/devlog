@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from devlog.activity.TaskHistory import TaskHistory
-from test_http import TaskListApplication, display
+from test_http import TaskListApplication, display, navigation
 
 
 class ProjectApplication(TaskListApplication):
@@ -27,7 +27,8 @@ def test_projects_http_selector_navigation_dates_escaping_and_head():
         with urlopen(url + "/projects?lang=en") as response:
             html = response.read().decode()
         assert '<h1 id="tasks-heading">Repository (Alpha) Tasks</h1>' in html
-        assert html.index('>Tasks</a>') < html.index('aria-current="page">Projects</a>')
+        nav = navigation(html)
+        assert nav.index('>Tasks</a>') < nav.index('aria-current="page">Projects</a>')
         assert 'href="/projects?repository=github.com%2Fexample%2FAlpha&amp;lang=en" aria-current="page"' in html
         assert '<option value="github.com/example/Alpha" selected>Alpha</option>' in html
         assert '<option value="">' not in html and ' multiple' not in html
@@ -47,7 +48,7 @@ def test_projects_http_selector_navigation_dates_escaping_and_head():
             assert response.status == 200 and response.read() == b""
         with urlopen(url + "/tasks?repository=Alpha&day=2026-10-27&start=2026-10-26&end=2026-10-27") as response:
             html = response.read().decode()
-        assert 'href="/projects?repository=Alpha&amp;lang=en">Projects</a>' in html
+        assert 'href="/projects?repository=Alpha&amp;lang=en">Projects</a>' in navigation(html)
         for query in ("day=2026-10-27", "start=2020-01-01", "end=2026-10-27", "repository=a&repository=b"):
             with pytest.raises(HTTPError) as error:
                 urlopen(url + "/projects?" + query)

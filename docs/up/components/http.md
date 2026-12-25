@@ -28,4 +28,5 @@ Exercise a valid request, malformed input and a second valid request. Check the 
 
 ## Artifacts
 
-Link the route, handler, activity and request tests.
+The [report layout review](graphics.md) follows the artwork routes and
+project colors through the HTTP handler and browser tests.

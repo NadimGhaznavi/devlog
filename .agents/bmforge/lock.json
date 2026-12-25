@@ -44,6 +44,11 @@
       "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
       "spec_version": "0.2.0"
     },
+    "bmforge-graphics": {
+      "sha256": "cff3fd101b8bde16e94601061dbb6b105d6a20a962e56150657c22fc7a0abd9f",
+      "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",
+      "spec_version": "0.1.0"
+    },
     "bmforge-http": {
       "sha256": "5e8a1134b418db9b0e32822e04ba50765c79775c636f02c22d064d7d7407c7fe",
       "source_commit": "9ffb5cec0bc3d03b7829e0e2496d96a9dad68f55",

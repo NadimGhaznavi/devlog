@@ -126,8 +126,18 @@ def test_project_patterns_match_bars_legend_and_daily_swatches(service, tasks):
         styles = page.evaluate("""document.getElementById('daily-chart').data.map(trace => ({
             repository: trace.customdata[0], color: trace.marker.color, pattern: trace.marker.pattern.shape
         }))""")
-        assert len(styles) == 20
-        assert {style["pattern"] for style in styles} == {"", "/", "."}
+        # The palette is positional. Filtering must never reassign a repository.
+        assert [style["repository"] for style in styles] == repositories
+        assert [style["color"] for style in styles] == [
+            "#FF6B6B", "#35CDE0", "#F4D35E", "#AD8CFF", "#4DCEA0",
+            "#F49A52", "#6E9EF5", "#EF83C5", "#A6CD55", "#8CDBF2",
+            "#C69BCB", "#DDBF8C", "#44A99B", "#EAE3B2", "#CC826D",
+            "#A7B7D1", "#D8DF8A", "#F5AC9E", "#A5D6BB", "#CBC2F5",
+        ]
+        assert [style["pattern"] for style in styles] == [""] * 8 + ["/"] * 8 + ["."] * 4
+        assert page.locator("#daily-chart").evaluate(
+            'chart => chart.data.every(t => t.marker.pattern.fgcolor === "#08151c" && t.marker.pattern.fgopacity === 0.55)'
+        )
         for index, style in enumerate(styles):
             bar = page.locator("#daily-chart .barlayer .trace").nth(index).locator(".point path").nth(
                 next(day for day in range(7) if (index + day) % 3 == 0))
@@ -289,7 +299,7 @@ def test_plotly_report_filters_and_mobile_layout(service, tasks):
         if screenshot:
             page.screenshot(path=str(Path(screenshot) / "devlog-mobile.png"), full_page=True)
         page.set_viewport_size({"width": 1200, "height": 900})
-        page.get_by_role("combobox", name="Reporting", exact=True).select_option("github.com/nadimghaznavi/beta")
+        page.get_by_role("combobox", name="Repository", exact=True).select_option("github.com/nadimghaznavi/beta")
         page.get_by_role("button", name="Show Report").click()
         page.wait_for_selector("#daily-chart .plot-container")
         assert page.locator(".total strong").inner_text() == "01:00"
@@ -562,7 +572,7 @@ def test_drilldown_trim_forgotten_running_time_and_chart_fallback(service, tasks
             page.screenshot(path=str(Path(screenshot) / "devlog-pause-mobile.png"), full_page=True)
         page.get_by_role("link", name="Back to report").click()
         page.wait_for_selector("#daily-chart .plot-container")
-        assert page.get_by_role("combobox", name="Reporting", exact=True).input_value() == ""
+        assert page.get_by_role("combobox", name="Repository", exact=True).input_value() == ""
         assert page.get_by_label("From", exact=True).input_value() == "2026-10-24"
         assert page.get_by_label("Through", exact=True).input_value() == "2026-10-25"
         assert page.locator(".total strong").inner_text() == "03:00"

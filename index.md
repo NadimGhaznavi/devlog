@@ -12,15 +12,18 @@ permalink: /
 I developed for myself. I wanted to get a sense of how much time I was spending on my
 Open Source projects.
 
-The app supports viewing the tasks for a day or for a project.
+Review your hours by day or by project. Each project keeps its color and
+pattern when you filter the chart or open a daily report.
 
-![DevLog Main Page]({{ '/pages/images/main-page.png' | relative_url }})
+![A week of tracked hours stacked by project, with a total above each day]({{ '/pages/images/main-page.png' | relative_url }})
 
-![Daily Tasks]({{ '/pages/images/daily-tasks.png' | relative_url }})
+Select a daily total to see the tasks and releases for that day.
 
-Task times can be edited.
+![Daily task report with matching project swatches, start times and durations]({{ '/pages/images/daily-tasks.png' | relative_url }})
 
-![Task Editing]({{ '/pages/images/task.png' | relative_url }})
+Open a task to correct its start or end time using the fields or the timeline.
+
+![DevLog task editor with precise local times and a draggable timeline]({{ '/pages/images/task.png' | relative_url }})
 
 This is another fine project from the [Bear and Moose](https://www.osoyalce.com) family.
 

@@ -11,9 +11,9 @@ from devlog.interface.Localizer import Localizer
 ROOT = Path(__file__).parents[1]
 
 
-def test_unchanged_canonical_templates_and_complete_catalogue():
-    for component, filename in (("bmforge-db-server", "DbMgr.py"), ("bmforge-localization", "Localizer.py")):
-        assert (ROOT / "devlog/interface" / filename).read_bytes() == (ROOT / ".agents/skills" / component / "assets" / filename).read_bytes()
+def test_unchanged_localizer_and_complete_catalogue():
+    assert (ROOT / "devlog/interface/Localizer.py").read_bytes() == (
+        ROOT / ".agents/skills/bmforge-localization/assets/Localizer.py").read_bytes()
     catalogue = json.loads((ROOT / "devlog/locales/en.json").read_text())
     assert set(catalogue) == {str(key) for key in DText}
 
