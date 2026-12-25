@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+DevLog now includes the BMOps skill and updated BMForge guidance for database
+provisioning and image publication. Application and deployment scripts are unchanged.
+
+### Added
+
+- Pin the BMOps v0.4.1 skill separately from BMForge so maintainers can
+  review infrastructure requests and validate activation plans offline.
+
+### Changed
+
+- Refresh the project manager and all 17 installed skills from BMForge
+  v0.39.3 (`9ffb5cec0bc3`). Update the checkpoint, containerization,
+  credentials, database, installation and UP documentation specifications.
+
 ## [2.1.2] - 2026-12-23 @ 04:38
 
 ### Summary
