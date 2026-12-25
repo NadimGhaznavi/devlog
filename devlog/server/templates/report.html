@@ -21,21 +21,21 @@
 {% endblock %}
 {% block content %}
     <details class="panel" aria-labelledby="reporting-title" open>
-      <summary><h2 class="panel-title" id="reporting-title">{{ t(text.REPORTING) }}</h2></summary>
+      <summary>{{ icon('M3 6H8M12 6H21M3 18H13M17 18H21M8 3V9H12V3ZM13 15V21H17V15Z') }}<h2 class="panel-title" id="reporting-title">{{ t(text.REPORTING) }}</h2></summary>
       <form method="get" class="filters">
-        <div class="field"><select id="repository" name="repository" aria-labelledby="reporting-title"><option value="">{{ t(text.ALL_REPOSITORIES) }}</option>{% for repository in report.repositories %}<option value="{{ repository }}" {% if report.repository == repository %}selected{% endif %}>{{ repository.removeprefix('github.com/') }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="repository">{{ t(text.REPOSITORY) }}</label><select id="repository" name="repository"><option value="">{{ t(text.ALL_REPOSITORIES) }}</option>{% for repository in report.repositories %}<option value="{{ repository }}" {% if report.repository == repository %}selected{% endif %}>{{ repository.removeprefix('github.com/') }}</option>{% endfor %}</select></div>
         <div class="field"><label for="start">{{ t(text.FROM) }}</label><input id="start" type="date" name="start" value="{{ report.start }}" required></div>
         <div class="field"><label for="end">{{ t(text.THROUGH) }}</label><input id="end" type="date" name="end" value="{{ report.end }}" required></div>
         {% if languages | length > 1 %}<div class="field"><label for="language">{{ t(text.LANGUAGE_LABEL) }}</label><select id="language" name="lang">{% for language in languages %}<option value="{{ language }}" {% if language == locale %}selected{% endif %}>{{ language }}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="lang" value="{{ locale }}">{% endif %}
-        <button type="submit">{{ t(text.APPLY) }} <span aria-hidden="true">↗</span></button>
+        <button type="submit">{{ t(text.APPLY) }}</button>
       </form>
     </details>
-    <details class="panel" aria-labelledby="current-task-title" open>
-      <summary><h2 class="panel-title" id="current-task-title">{{ t(text.CURRENT_TASK) }}</h2></summary>
+    <details class="panel{% if report.current_task.task_id is not none %} running{% endif %}" aria-labelledby="current-task-title" open>
+      <summary>{{ icon('M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14') }}<h2 class="panel-title" id="current-task-title">{{ t(text.CURRENT_TASK) }}</h2></summary>
       <p id="current-task-status">{% if report.current_task.task_id is none %}{{ t(text.NO_RUNNING_TASK) }}{% else %}{{ t(text.CURRENT_TASK_RUNNING, task_id=report.current_task.task_id, repository=report.current_task.repository.rsplit('/', 1)[-1], duration=human_duration(report.current_task.active_seconds)) }}{% endif %}</p>
     </details>
     <details class="report panel" aria-labelledby="daily-title" open>
-      <summary><h1 class="panel-title" id="daily-title">{{ t(text.DAILY_TASKS) }}</h1></summary>
+      <summary>{{ icon('M3 20H21M5 16V9H8V16ZM11 16V4H14V16ZM17 16V11H20V16Z') }}<h1 class="panel-title" id="daily-title">{{ t(text.DAILY_TASKS) }}</h1></summary>
       {% set total_minutes = (report.total_hours | elapsed_seconds) // 60 %}
       <div class="report-heading"><div><p>{{ t(text.TIMEZONE, timezone=report.timezone) }}</p></div><div class="total"><span>{{ t(text.TOTAL) }}</span><strong>{{ '%02d:%02d' | format(total_minutes // 60, total_minutes % 60) }}</strong></div></div>
       {% if report.total_hours == 0 %}<p class="empty">{{ t(text.EMPTY) }}</p>{% endif %}

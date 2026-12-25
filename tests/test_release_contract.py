@@ -1,5 +1,7 @@
 """DevLog's own packaging/release contract, independent of BMForge's changelog."""
+from hashlib import sha256
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import tomllib
@@ -7,6 +9,22 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/new-release.sh"
 CONSTANTS = ROOT / "devlog/constants/DDevLog.py"
+
+
+def test_adopted_database_and_provisioning_templates():
+    # DevLog still owns provisioning. Check the exact rendered upstream inputs
+    # it adopted before BMForge moved this responsibility to BMOps.
+    manifest = ROOT / "tests/adopted-templates.sha256"
+    checksums = {name: digest for digest, name in map(str.split, manifest.read_text().splitlines())}
+    assert set(checksums) == {
+        "devlog/interface/DbMgr.py", "scripts/credentials.py", "scripts/container_tool.py",
+        "scripts/provision-container.sh", "scripts/verify-container.sh", "scripts/deprovision-container.sh",
+    }
+    for relative, digest in checksums.items():
+        path = ROOT / relative
+        assert sha256(path.read_bytes()).hexdigest() == digest, relative
+        if path.suffix == ".sh":
+            assert os.access(path, os.X_OK)
 
 
 def test_package_version_matches_literal_application_version():

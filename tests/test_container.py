@@ -22,12 +22,11 @@ def test_project_recipe_and_pinned_helpers():
     assert cfg["database"] == dict(name="devlog", host="db.lab.osoyalce.com", account_hosts=HOSTS)
     entry = credentials.manifest()["database"]
     assert entry == dict(cfg["database"], type="mariadb", namespace="devlog", vault="devlog-prod-database")
-    for component in ("credentials", "containerization"):
-        for path in (ROOT / f".agents/skills/bmforge-{component}/assets/scripts").iterdir():
-            target = ROOT / "scripts" / path.name
-            assert target.read_bytes() == path.read_bytes().replace(b"__PROJECT_SLUG__", b"devlog")
-            if target.suffix == ".sh":
-                assert os.access(target, os.X_OK)
+    for component, name in (("credentials", "credentials.sh"), ("containerization", "publish-container.sh")):
+        template = ROOT / f".agents/skills/bmforge-{component}/assets/scripts" / name
+        target = ROOT / "scripts" / name
+        assert target.read_bytes() == template.read_bytes().replace(b"__PROJECT_SLUG__", b"devlog")
+        assert os.access(target, os.X_OK)
     for name in ("install", "upgrade", "uninstall"):
         subprocess.run([ROOT / "scripts" / (name + ".sh"), "container-resources", "--help"],
                        check=True, capture_output=True)

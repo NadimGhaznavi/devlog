@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+DevLog reports now feature the project logo, clearer navigation and a
+responsive Bear & Moose layout. Projects retain their colors, patterns and order.
+
+### Added
+
+- Pin BMForge Graphics 0.1.0 for the Bear & Moose artwork and visual guidelines.
+- Pin the BMOps v0.4.1 skill separately from BMForge so maintainers can
+  review infrastructure requests and validate activation plans offline.
+
+### Changed
+
+- Give report filters and the current task adjacent panels on wide screens.
+  Keep the controls stacked on phones and include the artwork in server images.
+- Refresh the GitHub Pages screenshots of the hours chart, daily task list
+  and timing editor. Test all 20 project colors and their order in the browser.
+- Check database and provisioning helpers against the BMForge versions DevLog
+  adopted so guidance updates leave the existing resource lifecycle intact.
+- Refresh the project manager and all 17 installed skills from BMForge
+  v0.39.3 (`9ffb5cec0bc3`). Update the checkpoint, containerization,
+  credentials, database, installation and UP documentation specifications.
+
 ## [2.1.2] - 2026-12-23 @ 04:38
 
 ### Summary

@@ -6,6 +6,9 @@ for a file path or symbol, then read the use case on the matching page.
 
 ## Application goals
 
+- [Recognize projects across reports](components/graphics.md) covers the
+  Bear & Moose layout, project colors and Viperfish release review.
+
 - [UC-01 · Run DevLog against the MariaDB cluster](UC-01.md).
   Operators can build the image and prepare access for both approved networks.
   The migrated history, live K3s web report and installed client's

@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 from threading import Thread
 from types import SimpleNamespace
 from urllib.error import HTTPError
@@ -19,6 +20,11 @@ from devlog.interface.Localizer import Localizer
 from devlog.interface.ZMQClient import ZMQClient
 from devlog.server.main import ReportServer
 from devlog.server.ReportHandler import ReportHandler
+
+
+def navigation(html):
+    nav = html.split("<nav ", 1)[1].split("</nav>", 1)[0]
+    return re.sub(r'<svg class="icon" aria-hidden="true".*?</svg>', "", nav)
 
 
 @contextmanager
@@ -156,7 +162,7 @@ def test_daily_defaults_to_today_in_configured_timezone_and_preserves_day(monkey
             html = response.read().decode()
         assert '<h1 id="tasks-heading">Daily Task Report - 27 Oct 2026</h1>' in html
         assert '<title>DevLog · Daily Task Report - 27 Oct 2026</title>' in html
-        assert 'href="/daily?day=2026-10-27&amp;lang=en" aria-current="page">Daily</a>' in html
+        assert 'href="/daily?day=2026-10-27&amp;lang=en" aria-current="page">Daily</a>' in navigation(html)
         assert 'name="day" value="2026-10-27" required' in html
         assert '<option value="">*</option>' in html
         assert html.index('id="day"') < html.index('id="project"') < html.index('>Show Report</button>')
@@ -197,10 +203,10 @@ def test_daily_links_drop_repository_and_range_filters():
     with display(TaskListApplication()) as url:
         with urlopen(url + "/tasks?repository=github.com/example/MyCount&start=2026-10-26&end=2026-10-27&day=2026-10-27") as response:
             html = response.read().decode()
-        assert 'href="/daily?day=2026-10-27&amp;lang=en">Daily</a>' in html
+        assert 'href="/daily?day=2026-10-27&amp;lang=en">Daily</a>' in navigation(html)
         with urlopen(url + "/?repository=github.com/example/MyCount&start=2026-10-26&end=2026-10-27") as response:
             html = response.read().decode()
-        assert 'href="/daily?lang=en">Daily</a>' in html
+        assert 'href="/daily?lang=en">Daily</a>' in navigation(html)
         assert 'href="/daily?lang=en&amp;day=2026-10-24">Daily Task Report - 24 Oct 2026</a>' in html
         assert '"dailyUrl": "/daily?lang=en"' in html
         for query in ("end=2026-10-27", "start=2026-10-26", "day=a&day=b"):
@@ -279,12 +285,27 @@ def test_daily_lists_all_projects_with_hours_clipped_to_local_day(service, tasks
     assert error.value.code == 400
 
 
+@pytest.mark.parametrize("filename, source", [
+    ("devlog.png", "pages/images/devlog.png"),
+    ("landscape.png", ".agents/skills/bmforge-graphics/assets/bear-and-moose/background.png"),
+])
+def test_report_artwork_is_served_from_the_application(filename, source):
+    with display(ReportApplication()) as url:
+        with urlopen(url + "/static/" + filename) as response:
+            assert response.headers.get_content_type() == "image/png"
+            assert response.read() == (Path(__file__).parents[1] / source).read_bytes()
+        with urlopen(Request(url + "/static/" + filename, method="HEAD")) as response:
+            assert response.status == 200 and response.read() == b""
+
+
 def test_report_html_json_head_and_asset_boundaries():
     with display(ReportApplication()) as url:
         with urlopen(url) as response:
             body = response.read()
             length = int(response.headers["Content-Length"])
             assert len(body) == length
+            assert b'<img src="/static/devlog.png" alt="DevLog"' in body
+            assert b'<link rel="icon" href="/static/devlog.png"' in body
             assert b"plotly-4.1.1.min.js" in body
             assert b'<span>Total hours</span><strong>02:30</strong>' in body
             assert b'<h1 class="panel-title" id="daily-title">Daily Tasks</h1>' in body

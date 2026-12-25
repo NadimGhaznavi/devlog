@@ -13,6 +13,7 @@
 !devlog/server/templates/*.html
 !devlog/server/static/*.css
 !devlog/server/static/*.js
+!devlog/server/static/*.png
 !devlog/zmq/*.py
 devlog/activity/CommitTask.py
 devlog/activity/ReleaseSync.py
