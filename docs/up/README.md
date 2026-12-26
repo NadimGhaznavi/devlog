@@ -42,6 +42,37 @@ remote main and the other running task were preserved. No release was
 published. The 2.1.0 incident's service version remains unknown.
 The current CLI requires a description, so a bare close is not a valid retry.
 
+## Active minutes and task descriptions
+
+[DevLog #5](https://github.com/NadimGhaznavi/devlog/issues/5) ·
+[Tracking work](../../pages/tracking-work.md) · [Close after a branch change](#closing-work-after-a-branch-change)
+
+A developer needs to see the same outcome and active time on the daily
+report, project history and task detail. The [CLI](../../devlog/cli.py)
+checks the description before connecting. [Tracking](../../devlog/activity/Tracking.py)
+rejects missing or blank descriptions before calling the database. Extra
+fields still fail the request. Closing without Git stores the description
+separately from status and leaves the commit ID empty.
+
+**Finding on v2.1.3.** Start at minute zero, pause at three, resume at
+eight and close at ten. The stored intervals add up to 300 seconds.
+MariaDB rounded the task row to 0.0833 hours, equivalent to 299.88 seconds,
+so the report displayed four minutes. At 59.999999 seconds the same
+calculation rounded up to a full displayed minute. A request without a
+description also returned a generic error.
+
+**Passed in isolation on 26 December 2026 UTC.** The candidate based on
+`37ef782` sums microseconds in [TaskDb](../../devlog/interface/TaskDb.py)
+and converts to hours in Python after reading the result. No schema or
+stored time changed. The [database checks](../../tests/test_database.py)
+cover both sides of a minute boundary. [HTTP checks](../../tests/test_http.py)
+reload the daily report and task details twice. The five-minute task and
+two one-minute Git tasks total seven minutes. Description, completed
+status and both Git subjects survive. [Transport checks](../../tests/test_transport.py)
+verify a description-specific rejection and unchanged running and paused
+tasks. The suite passed 365 cases with socket-only MariaDB and skipped
+20 optional browser cases. Release and deployed verification remain open.
+
 ## Shared capabilities
 
 - [Track project work through DevLog](components/dl.md) covers automatic task tracking and operation approvals.

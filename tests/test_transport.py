@@ -8,6 +8,7 @@ import pytest
 import zmq
 
 from devlog.activity.Tracking import Tracking
+from devlog.constants.DText import DText
 from devlog.constants.DTracking import Method
 from devlog.entity.TrackingError import TrackingError
 from devlog.interface.Localizer import Localizer
@@ -79,6 +80,25 @@ def test_finish_dispatch_rejects_invalid_payloads(method):
         assert calls == []
         assert client.call(method, {**payload, **valid}) == {"task_id": 42}
         assert calls == [(method, repository, *valid.values())]
+
+
+@pytest.mark.database
+@pytest.mark.parametrize("paused", [False, True])
+def test_invalid_close_preserves_task_and_intervals(service, tasks, paused):
+    repository = "github.com/example/project"
+    task_id = tasks.start(repository)["task_id"]
+    if paused:
+        tasks.pause(repository)
+    before = tasks.task_detail(task_id)
+    client = ZMQClient(service["endpoint"])
+    for extra in ({}, {"description": ""}, {"description": " \t "}):
+        with pytest.raises(TrackingError, match="invalid_request") as error:
+            client.call(Method.CLOSE, {"repository": repository, **extra})
+        assert error.value.key == DText.INVALID_DESCRIPTION
+        assert tasks.task_detail(task_id) == before
+        status = tasks.status()
+        assert status["task_id"] == (None if paused else task_id)
+        assert status["paused_tasks"] == ([{"task_id": task_id, "repository": repository}] if paused else [])
 
 
 @pytest.mark.parametrize("frames", [
