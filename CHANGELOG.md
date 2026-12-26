@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-25 @ 19:39
+
 ### Summary
 
 Daily and project reports now show five minutes for a five-minute task.
