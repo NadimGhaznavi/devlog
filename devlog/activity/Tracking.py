@@ -36,9 +36,9 @@ class Tracking:
         if method == Method.PAUSE and set(payload) == {DTracking.REPOSITORY}:
             return self.tasks.pause(repository)
         if method == Method.CLOSE:
-            if set(payload) != {DTracking.REPOSITORY, DTracking.DESCRIPTION}:
+            if set(payload) - {DTracking.REPOSITORY, DTracking.DESCRIPTION}:
                 raise TrackingError("invalid_request", DText.INVALID_REQUEST)
-            description = payload[DTracking.DESCRIPTION]
+            description = payload.get(DTracking.DESCRIPTION)
             if not valid_task_message(description):
                 raise TrackingError("invalid_request", DText.INVALID_DESCRIPTION)
             return self.tasks.close(repository, description)

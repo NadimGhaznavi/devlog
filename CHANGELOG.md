@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+Daily and project reports now show five minutes for a five-minute task.
+New checks cover task closure across release branch changes.
+
+### Added
+
+- Check that a running or paused task closes once on the next maintenance
+  branch and preserves Git refs and local edits (#4).
+- Check that invalid close requests leave tasks untouched and reloaded
+  reports retain active time, descriptions and Git subjects (#5).
+- Record the Walleye release review and the checks for a managed rollout.
+
+### Fixed
+
+- Convert summed microseconds to hours after reading MariaDB results.
+  Early rounding could show four minutes for five minutes of work or
+  count a minute before it was complete (#5).
+- Tell clients when a close request omits the required description, using
+  the same explanation as for a blank description (#5).
+
 ## [2.1.3] - 2026-12-25 @ 17:54
 
 ### Summary

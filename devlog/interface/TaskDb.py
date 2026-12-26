@@ -244,13 +244,18 @@ class TaskDb:
     def repositories(self):
         return [row["identity"] for row in self.db.query("SELECT identity FROM repositories ORDER BY identity")]
 
+    @staticmethod
+    def _hours(microseconds):
+        # MariaDB division can round five minutes to 0.0833 hours (299.88 seconds).
+        return int(microseconds) / 3_600_000_000
+
     def project_history(self, repository, now):
         """All tasks and releases for one project, with full active durations."""
         rows = self.db.query("""
             SELECT t.task_id, r.identity AS repository, t.status, t.started_at, t.completed_at,
                 t.commit_sha, t.commit_message,
                 COALESCE(SUM(TIMESTAMPDIFF(MICROSECOND,
-                    i.started_at, COALESCE(i.ended_at, %s))), 0) / 3600000000 AS hours
+                    i.started_at, COALESCE(i.ended_at, %s))), 0) AS active_microseconds
             FROM tasks t JOIN repositories r ON r.repository_id = t.repository_id
             LEFT JOIN intervals i ON i.task_id = t.task_id
             WHERE r.identity = %s
@@ -265,8 +270,9 @@ class TaskDb:
             WHERE r.identity = %s
             ORDER BY l.released_at DESC, l.release_id DESC
         """, (repository,))
-        return {"tasks": [dict(row, hours=float(row["hours"])) for row in rows],
-                DRelease.RELEASES: releases}
+        for row in rows:
+            row["hours"] = self._hours(row.pop("active_microseconds"))
+        return {"tasks": rows, DRelease.RELEASES: releases}
 
     def record_release(self, repository, tag_name, codename, commit_sha, released_at, *, now=None):
         """An exact retry is harmless; changed metadata for a tag is a conflict."""
@@ -307,8 +313,7 @@ class TaskDb:
             SELECT t.task_id, r.identity AS repository, t.status, t.started_at, t.completed_at,
                 t.commit_sha, t.commit_message,
                 COALESCE(SUM(TIMESTAMPDIFF(MICROSECOND,
-                    GREATEST(i.started_at, %s), LEAST(COALESCE(i.ended_at, %s), %s))), 0)
-                    / 3600000000 AS hours
+                    GREATEST(i.started_at, %s), LEAST(COALESCE(i.ended_at, %s), %s))), 0) AS active_microseconds
             FROM tasks t JOIN repositories r ON r.repository_id = t.repository_id
             LEFT JOIN intervals i ON i.task_id = t.task_id
                 AND i.started_at < %s AND COALESCE(i.ended_at, %s) > %s
@@ -321,7 +326,9 @@ class TaskDb:
             ORDER BY t.started_at DESC, t.task_id DESC
         """, (lower, now, upper, upper, now, lower, upper, now, lower, upper, now, lower,
               *((repository,) if repository else ())))
-        return [dict(row, hours=float(row["hours"])) for row in rows]
+        for row in rows:
+            row["hours"] = self._hours(row.pop("active_microseconds"))
+        return rows
 
     def task_detail(self, task_id, *, context_at=None):
         with self.db.transaction(read_only=True):
@@ -432,7 +439,7 @@ class TaskDb:
         rows = self.db.query(f"""
             SELECT d.day, r.identity AS repository, COALESCE(SUM(TIMESTAMPDIFF(MICROSECOND,
                 GREATEST(i.started_at, d.day_start),
-                LEAST(COALESCE(i.ended_at, %s), d.day_end))), 0) / 1000000 AS seconds
+                LEAST(COALESCE(i.ended_at, %s), d.day_end))), 0) AS active_microseconds
             FROM ({day_table}) d
             LEFT JOIN intervals i ON i.started_at < d.day_end AND COALESCE(i.ended_at, %s) > d.day_start
                 AND EXISTS (SELECT 1 FROM tasks t WHERE t.task_id = i.task_id {condition})
@@ -443,7 +450,7 @@ class TaskDb:
         totals = {day: {"date": day, "hours": 0, "projects": {}, DTracking.TASK_HOURS: {}} for day, _, _ in days}
         for row in rows:
             day = totals[row["day"]]
-            hours = float(row["seconds"]) / 3600
+            hours = self._hours(row["active_microseconds"])
             day["hours"] += hours
             if row["repository"] is not None:
                 project = row["repository"]
