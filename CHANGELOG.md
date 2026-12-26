@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+New regression checks cover closing a task after a release changes the
+current branch.
+
+### Added
+
+- Check that a running or paused task closes once on the next maintenance
+  branch and preserves Git refs and local edits (#4).
+
 ## [2.1.3] - 2026-12-25 @ 17:54
 
 ### Summary

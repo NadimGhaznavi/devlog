@@ -22,6 +22,26 @@ for a file path or symbol, then read the use case on the matching page.
   [HTTP tests](../../tests/test_http.py) verify the saved description and
   active time in daily reports.
 
+## Closing work after a branch change
+
+[DevLog #4](https://github.com/NadimGhaznavi/devlog/issues/4) ·
+[Tracking work](../../pages/tracking-work.md) · [Deployment](UC-01.md)
+
+A developer who finishes verification on the next maintenance branch
+must be able to close the same task. [LocalRepository](../../devlog/interface/LocalRepository.py)
+identifies the project by its origin. A release commit, tag and branch
+switch preserve that identity. The service closes the unfinished task
+under the tracker lock. No Git write is needed.
+
+**Passed on 26 December 2026 UTC.** On the working tree based on v2.1.3,
+[the real CLI test](../../tests/test_git_cli.py) compared unchanged and
+switched branches in disposable repositories with a loopback service and
+socket-only MariaDB. Running and paused tasks closed once with a description.
+The CLI rejected a second close. Local refs, staged and untracked work,
+remote main and the other running task were preserved. No release was
+published. The 2.1.0 incident's service version remains unknown.
+The current CLI requires a description, so a bare close is not a valid retry.
+
 ## Shared capabilities
 
 - [Track project work through DevLog](components/dl.md) covers automatic task tracking and operation approvals.
