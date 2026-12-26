@@ -52,6 +52,20 @@ def test_status_sums_subsecond_intervals_before_formatting(tasks):
     assert result["active_seconds"] == pytest.approx(60.1)
 
 
+@pytest.mark.parametrize("microseconds", [59_999_999, 60_000_000, 300_000_000])
+def test_history_and_daily_totals_preserve_minute_boundaries(tasks, microseconds):
+    start = datetime(2026, 10, 24, 10)
+    end = start + timedelta(microseconds=microseconds)
+    tasks.start(A, now=start)
+    tasks.close(A, "Checked task duration", now=end)
+    history = TaskHistory(tasks, ZoneInfo("UTC"))
+    daily = history.daily(day="2026-10-24")
+    project = history.project(repository=A)
+    for view in (daily, project):
+        assert round(view["tasks"][0]["hours"] * 3_600_000_000) == microseconds
+        assert round(view["total_hours"] * 3_600_000_000) == microseconds
+
+
 def test_pause_reports_persisted_timestamp_only_when_running(tasks):
     start = datetime(2026, 10, 24, 10)
     stop = start + timedelta(hours=2, microseconds=123456)

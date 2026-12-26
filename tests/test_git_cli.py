@@ -112,14 +112,21 @@ def test_cli_without_task_keeps_error(monkeypatch, capsys, command):
 
 @pytest.mark.database
 @pytest.mark.parametrize("state", ["running", "paused", "other_running"])
-@pytest.mark.parametrize("command", ["close", "cancel"])
-def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, command):
+@pytest.mark.parametrize("command,branch_change", [
+    ("close", False), ("close", True), ("cancel", False),
+])
+def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, command, branch_change):
     root, remote = checkout
     nested = root / "nested"
     nested.mkdir()
     repository = "github.com/example/project"
     assert dl(root, service, "start").returncode == 0
     task_id = tasks.prepare_commit(repository)["task_id"]
+    if branch_change:
+        # Reproduce the local state after publication without running a publisher.
+        git(root, "commit", "--allow-empty", "-m", "Release 1.0.0")
+        git(root, "tag", "v1.0.0")
+        git(root, "switch", "-c", "feat/maint-1.0.1")
     if state == "paused":
         assert dl(root, service, "pause").returncode == 0
     elif state == "other_running":
@@ -129,6 +136,7 @@ def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, 
     git(root, "add", "initial")
     before = {tuple(args): git(root, *args).stdout for args in (
         ("status", "--porcelain"), ("rev-parse", "HEAD"), ("diff",), ("diff", "--cached"),
+        ("symbolic-ref", "HEAD"), ("show-ref",),
     )}
     remote_head = git(remote, "rev-parse", "main").stdout
 
@@ -154,6 +162,8 @@ def test_real_cli_finish_from_nested_directory(service, checkout, tasks, state, 
     retry = dl(nested, service, *finish_args(command))
     assert retry.returncode == 1
     assert "no unfinished task" in retry.stderr
+    if command == "close":
+        assert tasks.task_detail(task_id) == task
 
 
 @pytest.mark.parametrize("command", ["close", "cancel"])

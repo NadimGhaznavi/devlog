@@ -235,6 +235,40 @@ def test_descriptive_close_in_daily_report_and_task_detail(service, tasks):
 
 
 @pytest.mark.database
+def test_reloaded_reports_keep_active_minutes_and_git_subjects(service, tasks):
+    repository = "github.com/example/project"
+    start = datetime(2026, 10, 25, 14)
+    description = "Reviewed publication instructions"
+    task_id = tasks.start(repository, now=start)["task_id"]
+    tasks.pause(repository, now=start + timedelta(minutes=3))
+    assert tasks.start(repository, now=start + timedelta(minutes=8))["task_id"] == task_id
+    tasks.close(repository, description, now=start + timedelta(minutes=10))
+
+    subjects = {}
+    for minute, subject in ((11, "Update runbook"), (13, "Merge maintenance branch")):
+        when = start + timedelta(minutes=minute)
+        other = tasks.start(repository, now=when)["task_id"]
+        tasks.complete(repository, other, f"{other:040x}", subject, now=when + timedelta(minutes=1))
+        subjects[other] = subject
+
+    def read(path):
+        with urlopen(service["url"] + path, timeout=5) as response:
+            return response.read().decode()
+
+    for _ in range(2):
+        daily = read("/daily?day=2026-10-25&lang=en")
+        detail = read(f"/tasks/{task_id}?lang=en")
+        assert daily.count(description) == 1
+        assert "<td>00:05</td>" in daily and "<strong>00:07</strong>" in daily
+        assert "<strong>00:05</strong>" in detail
+        assert "<dt>Status</dt><dd>Completed</dd>" in detail
+        assert f'<dd class="commit-message">{description}</dd>' in detail
+        for other, subject in subjects.items():
+            assert daily.count(subject) == 1
+            assert f'<p class="commit-message">{subject}</p>' in read(f"/tasks/{other}?lang=en")
+
+
+@pytest.mark.database
 def test_daily_lists_all_projects_with_hours_clipped_to_local_day(service, tasks):
     for repository, start, end, message in (
         ("previous", datetime(2026, 10, 25, 2), datetime(2026, 10, 25, 3), "Outside before day"),
