@@ -18,6 +18,7 @@ New checks cover task closure across release branch changes.
   branch and preserves Git refs and local edits (#4).
 - Check that invalid close requests leave tasks untouched and reloaded
   reports retain active time, descriptions and Git subjects (#5).
+- Record the Walleye release review and the checks for a managed rollout.
 
 ### Fixed
 

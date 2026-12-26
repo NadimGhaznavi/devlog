@@ -73,6 +73,29 @@ verify a description-specific rejection and unchanged running and paused
 tasks. The suite passed 365 cases with socket-only MariaDB and skipped
 20 optional browser cases. Release and deployed verification remain open.
 
+## Walleye release review
+
+From v2.1.3 through the [iteration 34 fixes](#active-minutes-and-task-descriptions),
+only the service's close validation and duration reads changed at runtime.
+Keep validation in both the CLI and service. The CLI can reject a bad
+description before connecting, while the service must handle independent
+clients. History, daily totals and date-filtered lists share the conversion
+after summing microseconds. Their interval selection rules remain distinct.
+The schema, stored intervals, transport format and deployment inputs are
+unchanged. No migration or credential change is needed.
+
+Keep the private Git remotes for [branch transitions](#closing-work-after-a-branch-change),
+socket-only MariaDB for precision and transaction tests, and loopback HTTP
+and ZeroMQ for independent client checks. Browser tests exercise navigation,
+charts and editing. Lifecycle fixtures cover native client recovery, server
+packaging, TLS and publisher receipts. No tests, helpers or dependencies
+were retired. The release checkpoint records the exact candidate and rerun.
+
+After BMOps verifies the tagged digest and placement, compare an actual
+closed task's intervals with daily, project and detail views. Verify timer
+continuity and the previous image before removing temporary operator access.
+Keep simulated timing in the isolated tests.
+
 ## Shared capabilities
 
 - [Track project work through DevLog](components/dl.md) covers automatic task tracking and operation approvals.
